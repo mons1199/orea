@@ -104,6 +104,15 @@ svg{flex:none}
 .dt{position:relative;padding-top:4px}
 .dx{position:absolute;right:-6px;top:0;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--mute)}
 .dt h1{padding-right:36px}
+.dhead{display:flex;gap:14px;align-items:flex-start}
+.dhead .tx{flex:1;min-width:0}
+.ph{flex:none;position:relative;width:76px;height:76px;border-radius:14px;overflow:hidden;background:#F1EFEA;margin-top:2px}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .thumb{width:76px;height:76px;border-radius:14px}
+.ph.load::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sh 1.2s infinite}
+@keyframes sh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.phc{font-size:10.5px;color:var(--mute);margin-top:4px;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phc a{color:var(--mute)}
 .dt h1{font:600 26px/1.2 var(--serif);margin:6px 0 0;text-wrap:balance}
 .dt .sub{color:var(--mute);font-size:13.5px;margin:6px 0 0}
 .dt .lead{font:500 14.5px/1.7 var(--serif);color:#2B3A52;margin:14px 0 0}
@@ -203,6 +212,7 @@ svg{flex:none}
 <script>
 {
 const NAVER_KEY = 'xhyrryghzu'; // 네이버 클라우드 Maps 앱의 Client ID
+const GOOGLE_KEY = ''; // Google Maps Platform API 키 (Maps JavaScript API + Places API (New), 사이트 주소로 제한)
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -518,15 +528,45 @@ function nearby(E, n){
   for (const i of filtered) { const r = D.rows[i]; if (r[5] && !sameRef({ i }, E.ref)) { const dd = d(r[5]/1e5, r[6]/1e5); if (dd < 0.00004) out.push({ ref:{ i }, d:dd }); } }
   return out.sort((a, b) => a.d - b.d).slice(0, 12).map(x => ent(x.ref)).sort((a, b) => b.yrs - a.yrs).slice(0, n);
 }
+/* ===== Google 장소 사진 (상세 화면에서만 1장, 이 기기에서 한 번 찾은 결과는 기억) ===== */
+let gReady = null;
+const photoCache = new Map();
+function loadGoogle(){
+  if (!GOOGLE_KEY) return Promise.reject();
+  if (!gReady) gReady = new Promise((ok, no) => {
+    window.__oraeG = () => ok();
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_KEY}&v=weekly&loading=async&language=ko&region=KR&callback=__oraeG`;
+    s.onerror = no; document.head.append(s); setTimeout(no, 8000);
+  }).then(() => google.maps.importLibrary('places'));
+  return gReady;
+}
+function photoFor(E){
+  if (!GOOGLE_KEY || !E.lat) return Promise.resolve(null);
+  if (photoCache.has(E.key)) return photoCache.get(E.key);
+  const pr = loadGoogle().then(async ({ Place }) => {
+    const lat = E.lat / 1e5, lng = E.lng / 1e5;
+    const { places } = await Place.searchByText({ textQuery:`${E.name} ${E.addr || E.gu}`, fields:['displayName', 'location', 'photos'], maxResultCount:1, language:'ko', region:'kr', locationBias:{ center:{ lat, lng }, radius:300 } });
+    const p = places && places[0];
+    if (!p || !p.photos || !p.photos.length || !p.location) return null;
+    const dy = (p.location.lat() - lat) * 111000, dx = (p.location.lng() - lng) * 88000;
+    if (Math.hypot(dx, dy) > 350) return null;   // 엉뚱한 가게 사진 방지
+    const ph = p.photos[0], a = (ph.authorAttributions || [])[0] || {};
+    return { url:ph.getURI({ maxWidth:300, maxHeight:300 }), by:a.displayName || '', uri:/^https:\/\//.test(a.uri || '') ? a.uri : 'https://maps.google.com' };
+  }).catch(() => null);
+  photoCache.set(E.key, pr);
+  return pr;
+}
 function renderDetail(){
   const E = ent(sel), q = `${E.name} ${E.gu}`, body = $('sbody'), cnt = $('count');
   const late = E.off && E.lic && E.yrs && Math.floor(E.lic / 10000) - (YEAR - E.yrs) > 5;
   const nb = nearby(E, 4);
   body.innerHTML = `<div class="dt">
     <button class="dx" id="dBack" aria-label="닫기">${ic('x', 18)}</button>
+    <div class="dhead"><div><div class="ph${GOOGLE_KEY && E.lat ? ' load' : ''}" id="ph">${thumb(E)}</div><div class="phc" id="phc"></div></div><div class="tx">
     <span class="kick">${E.off ? (E.yrs ? `SINCE ${E.yearLabel}` : '서울시 오래가게') : `인허가 ${E.yearLabel}`} · ${esc(E.gu)}</span>
     <h1>${esc(E.name)}</h1>
-    <p class="sub">${esc(E.menu)}${E.off ? ` · ${esc(E.badges[0])}` : ''} · ${E.yrs ? E.yrs + '년째' : '30년 이상'}</p>
+    <p class="sub">${esc(E.menu)}${E.off ? ` · ${esc(E.badges[0])}` : ''} · ${E.yrs ? E.yrs + '년째' : '30년 이상'}</p></div></div>
     ${E.story ? `<p class="lead">${esc(E.story.split('. ')[0].replace(/\.?$/, '.'))}</p>` : ''}
     <div class="dacts">
       <a class="btn pri" href="https://map.naver.com/p/search/${enc(E.name + ' ' + (E.addr || E.gu))}" target="_blank" rel="noopener noreferrer">${ic('nav', 16)}길찾기</a>
@@ -553,6 +593,15 @@ function renderDetail(){
       </div>
     </section></div>`;
   body.scrollTop = 0;
+  const myRef = sel;
+  photoFor(E).then(p => {
+    if (!sameRef(sel, myRef)) return;
+    const ph = $('ph'); if (!ph) return; ph.classList.remove('load');
+    if (!p) return;
+    const img = new Image(); img.alt = `${E.name} 사진`; img.referrerPolicy = 'no-referrer-when-downgrade';
+    img.onload = () => { ph.replaceChildren(img); if (p.by) $('phc').innerHTML = `사진 <a href="${esc(p.uri)}" target="_blank" rel="noopener noreferrer">${esc(p.by)}</a>`; };
+    img.src = p.url;
+  });
   $('dBack').onclick = () => { sel = null; frame(); renderSheet(); };
   $('dSave').onclick = () => { saved.has(E.key) ? saved.delete(E.key) : saved.add(E.key); persist(); toast(saved.has(E.key) ? '저장했어요' : '저장을 뺐어요'); renderSheet(); };
   const ts = $('toStory'); if (ts) ts.onclick = e => { e.preventDefault(); if (!wide()) setSnap('full'); $('story').scrollIntoView({ behavior:'smooth' }); };
