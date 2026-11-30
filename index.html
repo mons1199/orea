@@ -30,7 +30,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",sys
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 svg{flex:none}
-#map{position:fixed;inset:0;background:var(--sea);z-index:0}
+#mapwrap{position:fixed;inset:0;z-index:0;background:var(--sea)}
+#map{width:100%;height:100%;background:var(--sea)}
 .leaflet-container{font-family:inherit;background:var(--sea)}
 .leaflet-control-attribution{font-size:10px;background:color-mix(in srgb,var(--surface) 80%,transparent)!important;color:var(--mute)!important}
 .mk{background:none;border:0}
@@ -200,7 +201,7 @@ h1{font-size:34px}h2{font-size:22px}
 </style>
 </head>
 <body>
-<div id="map" role="region" aria-label="서울 오래된 식당 지도. 같은 내용을 목록 탭에서도 볼 수 있어요."></div>
+<div id="mapwrap"><div id="map" role="region" aria-label="서울 오래된 식당 지도. 같은 내용을 목록 탭에서도 볼 수 있어요."></div></div>
 
 <header class="top">
   <div class="toprow">
@@ -337,7 +338,8 @@ async function initMap(){
 }
 function initNaver(){
   const N = naver.maps; M.kind = 'naver';
-  M.map = new N.Map('map', { center:new N.LatLng(37.5665, 126.978), zoom:11, minZoom:10, maxZoom:19, zoomControl:false, scaleControl:false, mapDataControl:false, logoControlOptions:{ position:N.Position.LEFT_CENTER } });
+  const wrap = $('mapwrap');
+  M.map = new N.Map('map', { size:new N.Size(wrap.clientWidth, wrap.clientHeight), center:new N.LatLng(37.5665, 126.978), zoom:11, minZoom:10, maxZoom:19, zoomControl:false, scaleControl:false, mapDataControl:false, logoControlOptions:{ position:N.Position.LEFT_CENTER } });
   M.zoom = () => M.map.getZoom();
   M.bounds = () => { const b = M.map.getBounds(); return { s:b.getSW().lat(), w:b.getSW().lng(), n:b.getNE().lat(), e:b.getNE().lng() }; };
   M.view = (lat, lng, z) => { M.map.setCenter(new N.LatLng(lat, lng)); if (z != null) M.map.setZoom(z, false); };
@@ -712,7 +714,7 @@ function afterMap(){ M.idle = () => { draw(); clearTimeout(M._t); M._t = setTime
   if (start) setView(start);
   if (!d) { $('status').textContent = '식당 데이터가 없어요 · 기준 탭에서 CSV를 불러오세요'; }
 })();
-addEventListener('resize', () => { if (M.kind === 'leaflet') M.map.invalidateSize(); placeCard(); });
+addEventListener('resize', () => { if (M.kind === 'leaflet') M.map.invalidateSize(); if (M.kind === 'naver') { const w = $('mapwrap'); M.map.setSize?.(new naver.maps.Size(w.clientWidth, w.clientHeight)); } placeCard(); });
 }
 </script>
 </body>
