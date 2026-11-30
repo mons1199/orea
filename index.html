@@ -245,7 +245,7 @@ h1{font-size:34px}h2{font-size:22px}
 <script>
 {
 /* ===== 설정 ===== */
-const NAVER_KEY = ''; // 네이버 클라우드 Maps 앱의 Client ID (짧은 값)
+const NAVER_KEY = 'xhyrryghzu'; // 네이버 클라우드 Maps 앱의 Client ID
 
 /* ===== 공통 ===== */
 const $ = id => document.getElementById(id);
@@ -315,14 +315,24 @@ const SEOUL = { s:37.413, w:126.734, n:37.716, e:127.184 };
 const M = { kind:null, map:null, mk:[], idle:() => {}, drag:() => {} };
 function loadScript(src, ms){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); if (ms) setTimeout(no, ms); }); }
 async function initMap(){
-  let fail = false;
-  window.navermap_authFailure = () => { fail = true; if (M.kind === 'naver') { toast('네이버 지도 인증에 실패해 기본 지도로 바꿨어요'); M.map.destroy?.(); M.kind = null; initLeaflet(); afterMap(); } };
-  try {
-    if (!NAVER_KEY) throw 0;
-    await loadScript(`https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${NAVER_KEY}`, 5000);
-    if (!window.naver?.maps || fail) throw 0;
+  // 새 Maps 앱은 ncpKeyId, 예전 앱은 ncpClientId — 인증 실패하면 다른 쪽으로 한 번 더 시도
+  const params = ['ncpKeyId', 'ncpClientId'];
+  let tryIdx = 0;
+  const resetMapEl = () => { const el = $('map'); el.innerHTML = ''; el.className = ''; el.removeAttribute('style'); };
+  const fallback = (msg) => { if (msg) toast(msg); try { M.map?.destroy?.(); } catch (e) {} resetMapEl(); M.kind = null; initLeaflet(); afterMap(); };
+  const tryNaver = async () => {
+    await loadScript(`https://oapi.map.naver.com/openapi/v3/maps.js?${params[tryIdx]}=${NAVER_KEY}`, 6000);
+    if (!window.naver?.maps) throw 0;
     initNaver();
-  } catch (e) { if (!M.kind) initLeaflet(); }
+  };
+  window.navermap_authFailure = () => {
+    if (M.kind !== 'naver') return;
+    try { M.map.destroy?.(); } catch (e) {}
+    resetMapEl(); M.kind = null; try { delete window.naver; } catch (e) { window.naver = undefined; }
+    if (++tryIdx < params.length) tryNaver().then(afterMap).catch(() => fallback('네이버 지도 인증에 실패해 기본 지도로 보여드려요'));
+    else fallback('네이버 지도 인증에 실패해 기본 지도로 보여드려요');
+  };
+  try { if (!NAVER_KEY) throw 0; await tryNaver(); } catch (e) { if (!M.kind) initLeaflet(); }
   afterMap();
 }
 function initNaver(){
