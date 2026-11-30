@@ -245,7 +245,7 @@ h1{font-size:34px}h2{font-size:22px}
 <script>
 {
 /* ===== 설정 ===== */
-const NAVER_KEY = 'x83ao0VdFk51R1CPR8MbSniIAwUoTeq9TBfFzBP4';
+const NAVER_KEY = ''; // 네이버 클라우드 Maps 앱의 Client ID (짧은 값)
 
 /* ===== 공통 ===== */
 const $ = id => document.getElementById(id);
@@ -318,6 +318,7 @@ async function initMap(){
   let fail = false;
   window.navermap_authFailure = () => { fail = true; if (M.kind === 'naver') { toast('네이버 지도 인증에 실패해 기본 지도로 바꿨어요'); M.map.destroy?.(); M.kind = null; initLeaflet(); afterMap(); } };
   try {
+    if (!NAVER_KEY) throw 0;
     await loadScript(`https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${NAVER_KEY}`, 5000);
     if (!window.naver?.maps || fail) throw 0;
     initNaver();
