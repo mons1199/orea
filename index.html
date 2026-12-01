@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>오래 · 서울 노포 지도</title>
 <meta name="description" content="시간이 증명한 서울 식당 4만여 곳과 서울미래유산·오래가게 74곳의 이야기를 지도에서 찾아보세요.">
-<meta name="theme-color" content="#F4F1DE">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오래">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
@@ -273,12 +278,12 @@ svg{flex:none}
 
 /* C안: 업력 게이지를 오른쪽 세로 바로 */
 [data-skin=c] .ctrl{margin:0}
-[data-skin=c] .agebar{position:fixed;right:10px;top:calc(76px + env(safe-area-inset-top));z-index:1000;flex-direction:column;justify-content:space-between;gap:8px;width:58px;height:min(330px,44dvh);padding:12px 0 10px;border-radius:29px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12)}
-[data-skin=c] .agebar .al{display:flex;flex-direction:column;align-items:center;line-height:1.1;font-size:10.5px}
-[data-skin=c] .agebar .al b{font-size:14px;font-weight:700}
-[data-skin=c] .agebar input{flex:1;width:28px;height:auto;writing-mode:vertical-lr;direction:rtl}
-[data-skin=c] .agebar input::-webkit-slider-runnable-track{width:6px;height:100%;border-radius:3px;background:linear-gradient(0deg,#9AA5B1,#4C9A6A 20%,#3D7BD9 40%,#7A5CD6 58%,#E08A2E 76%,#D9483B)}
-[data-skin=c] .agebar input::-webkit-slider-thumb{margin:0 0 0 -9px}
+[data-skin=c] .agebar{position:fixed;right:10px;top:calc(76px + env(safe-area-inset-top));z-index:1000;flex-direction:column;justify-content:space-between;align-items:center;gap:8px;width:46px;height:min(330px,44dvh);padding:10px 0 9px;border-radius:23px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+[data-skin=c] .agebar .al{display:flex;flex-direction:column;align-items:center;line-height:1.1;font-size:10px}
+[data-skin=c] .agebar .al b{font-size:13px;font-weight:700}
+[data-skin=c] .agebar input{flex:1;width:30px;height:auto;writing-mode:vertical-lr;direction:rtl}
+[data-skin=c] .agebar input::-webkit-slider-runnable-track{width:14px;height:100%;border-radius:7px;background:linear-gradient(0deg,#9AA5B1,#4C9A6A 20%,#3D7BD9 40%,#7A5CD6 58%,#E08A2E 76%,#D9483B)}
+[data-skin=c] .agebar input::-webkit-slider-thumb{width:28px;height:28px;margin:0 0 0 -7px;border:3px solid #fff;background:#16181B;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 [data-skin=c] .agebar .ac{min-width:0;text-align:center;font-size:10px;line-height:1.2;color:var(--mute)}
 @media (min-width:900px){[data-skin=c] .agebar{right:16px}}
 
@@ -684,7 +689,7 @@ function apply(){
     buildIndex();
   }
   const total = filtered.length + herVisible().length;
-  $('ageLbl').textContent = `${st.age}년`; $('ageCnt').textContent = `${total.toLocaleString()}곳`;
+  $('ageLbl').textContent = `${st.age}년`; $('ageCnt').textContent = total >= 10000 ? `${(total / 10000).toFixed(1)}만곳` : `${total.toLocaleString()}곳`;
   const nf = (st.gu ? 1 : 0) + (st.mc ? 1 : 0);
   const fb = $('fbtn');
   fb.classList.toggle('on', !!nf); fb.innerHTML = ic('sliders', 18) + (nf ? `<span class="n">${nf}</span>` : '');
