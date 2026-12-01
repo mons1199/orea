@@ -84,8 +84,8 @@ svg{flex:none}
 .sheet.anim{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
 .shead{flex:none;padding:8px 24px 0;cursor:grab;user-select:none;touch-action:none}
 .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 10px}
-.rail{display:flex;gap:4px;overflow-x:auto;margin:0 -24px;padding:2px 18px 10px;scrollbar-width:none;touch-action:pan-x}
-.rail::-webkit-scrollbar{display:none}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px}
+.mgrid .mc{width:auto}
 .mc{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;font-size:11.5px;font-weight:500;color:var(--ink);white-space:nowrap}
 .mc .mi{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:#F6F5F1;transition:background .15s}
 .mc[aria-pressed=true] .mi{background:#E4E9DF;box-shadow:inset 0 0 0 2px #778D7A}
@@ -211,7 +211,6 @@ svg{flex:none}
 <section class="sheet" id="sheet" aria-label="식당">
   <div class="shead" id="shead">
     <div class="grab"></div>
-    <div class="rail" id="rail" aria-label="메뉴 종류"></div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-t="near" aria-selected="true">지도 속</button>
       <button class="tab" role="tab" data-t="heritage" aria-selected="false">공식 노포</button>
@@ -228,7 +227,7 @@ svg{flex:none}
 <section class="modal" id="filter" aria-label="필터">
   <div class="grab"></div><h2>필터</h2>
   <div class="field"><label for="gu">자치구</label><select id="gu"><option value="">서울 전체</option></select></div>
-  <div class="field"><label for="cat">음식 종류</label><select id="cat"><option value="">모든 음식</option></select></div>
+  <div class="field"><label>메뉴</label><div class="mgrid" id="rail"></div></div><select id="cat" hidden><option value=""></option></select>
   <div class="field"><label for="sort">목록 정렬</label><select id="sort"><option value="old">오래된 순</option><option value="new">최근 순</option><option value="name">이름 순</option></select></div>
   <div class="two"><button class="btn" id="fReset">초기화</button><button class="btn pri" id="fDone">적용</button></div>
 </section>
@@ -414,50 +413,47 @@ function drawDots(){
   const singles = P.filter(p => !p.f.properties.cluster);
   const isSel = p => sel && sameRef(p.f.properties, sel);
   singles.sort((a, b) => (isSel(a) - isSel(b)) || ((a.f.properties.h != null) - (b.f.properties.h != null)));
-  const zz = M.zoom();
-  if (zz >= 16.5) {
-    const boxes = [];
-    const free = (x, y, w, h) => { for (const q of boxes) if (x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] && y + h > q[1]) return false; return true; };
-    for (const p of singles) { const r = p.f.properties.h != null ? 15 : 13; boxes.push([p.x - r, p.y - r, r * 2, r * 2]); }
-    const order = singles.slice().sort((a, b) => (isSel(b) - isSel(a)) || ((b.f.properties.h != null) - (a.f.properties.h != null)));
-    for (const p of singles) {
-      const pr = p.f.properties, on = isSel(p), isH = pr.h != null, r = on ? 18 : isH ? 15 : 13;
-      const k = isH ? HC[pr.h] : RC[pr.i];
-      c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 6; c.shadowOffsetY = 2;
-      c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fillStyle = '#FFFFFF'; c.fill(); c.restore();
-      if (isH || on) { c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.lineWidth = on ? 3 : 2; c.strokeStyle = on ? '#778D7A' : '#0D1B2A'; c.stroke(); }
-      const im = ICON[k]; if (im && im.complete) { const s = r * 1.35; c.drawImage(im, p.x - s / 2, p.y - s / 2, s, s); }
-      screenPts.push({ x:p.x, y:p.y, r:r + 6, ref: isH ? { h:pr.h } : { i:pr.i } });
+  // 한 곳: 지도 위에 메뉴 픽토그램, 그 위에 업력 숫자
+  const zz = M.zoom(), S = zz >= 18 ? 34 : zz >= 17 ? 30 : 26;
+  const boxes = [];
+  const free = (x, y, w, h) => { for (const q of boxes) if (x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] && y + h > q[1]) return false; return true; };
+  const pill = (x, y, txt, bg, fg, serif) => {
+    c.font = serif ? '600 12px "Noto Serif KR", Georgia, serif' : '600 11.5px "IBM Plex Sans KR", system-ui, sans-serif';
+    const w = Math.ceil(c.measureText(txt).width) + 12, h = 19, tx = x - w / 2, ty = y - h;
+    c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 4; c.shadowOffsetY = 1; rr(c, tx, ty, w, h, 9.5); c.fillStyle = bg; c.fill(); c.restore();
+    c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x, ty + h / 2 + .5);
+    return [tx, ty, w, h];
+  };
+  const drawIcon = (x, y, k, isH, on) => {
+    const s = on ? S + 8 : isH ? S + 4 : S, im = ICON[k];
+    if (on) { c.beginPath(); c.ellipse(x, y + s * .42, s * .42, s * .13, 0, 0, 6.2832); c.fillStyle = 'rgba(119,141,122,.35)'; c.fill(); }
+    if (im && im.complete) { c.save(); c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 5; c.shadowOffsetY = 2; c.drawImage(im, x - s / 2, y - s / 2, s, s); c.restore(); }
+    return s;
+  };
+  const drawLabel = (x, y, s, isH, on, yrsTxt, name, force) => {
+    c.font = isH ? '600 12px "Noto Serif KR", Georgia, serif' : '600 11.5px "IBM Plex Sans KR", system-ui, sans-serif';
+    const w = Math.ceil(c.measureText(yrsTxt).width) + 12, h = 19, tx = x - w / 2, ty = y - s / 2 - 1 - h;
+    if (!force && !free(tx, ty, w, h)) return;
+    boxes.push([tx, ty, w, h]);
+    pill(x, y - s / 2 - 1, yrsTxt, on ? '#778D7A' : isH ? '#0D1B2A' : '#16181B', on ? '#fff' : isH ? '#D4C4A8' : '#fff', isH);
+    if (name && zz >= 18) {
+      c.font = '600 12.5px "IBM Plex Sans KR", system-ui, sans-serif'; const nw = c.measureText(name).width, lx = x + s / 2 + 3;
+      if (force || free(lx, y - 8, nw, 16)) { boxes.push([lx, y - 8, nw, 16]); c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,.95)'; c.strokeText(name, lx, y); c.fillStyle = '#16181B'; c.fillText(name, lx, y); }
     }
-    c.textAlign = 'left'; c.textBaseline = 'middle';
-    for (const p of order) {
-      const pr = p.f.properties, isH = pr.h != null, on = isSel(p), r = on ? 18 : isH ? 15 : 13;
-      const name = isH ? HER[pr.h].n : D.rows[pr.i][1];
-      const yrs = isH ? (HER[pr.h].y ? (YEAR - HER[pr.h].y) + '년' : '30년+') : yrsOf(D.rows[pr.i][4]) + '년';
-      c.font = '600 12.5px "IBM Plex Sans KR", system-ui, sans-serif'; const w1 = c.measureText(name).width;
-      c.font = '500 11.5px "IBM Plex Sans KR", system-ui, sans-serif'; const w2 = c.measureText(yrs).width;
-      const lx = p.x + r + 5, w = w1 + w2 + 6, ly = p.y - 8;
-      if (!on && !free(lx, ly, w, 16)) continue;
-      boxes.push([lx, ly, w, 16]);
-      c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,.95)';
-      c.font = '600 12.5px "IBM Plex Sans KR", system-ui, sans-serif'; c.strokeText(name, lx, p.y); c.fillStyle = '#16181B'; c.fillText(name, lx, p.y);
-      c.font = '500 11.5px "IBM Plex Sans KR", system-ui, sans-serif'; c.strokeText(yrs, lx + w1 + 6, p.y); c.fillStyle = isH ? '#0D1B2A' : '#5F7663'; c.fillText(yrs, lx + w1 + 6, p.y);
-    }
-    return;
-  }
-  for (const p of singles) {
-    const pr = p.f.properties, on = isSel(p);
-    c.beginPath(); c.arc(p.x, p.y, 4, 0, 6.2832); c.fillStyle = '#0D1B2A'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#FFFEFA'; c.stroke();
-    if (pr.h != null) { const hh = HER[pr.h]; tag(p.x, p.y, hh.y ? `${YEAR - hh.y}년` : '30년+', on ? '#778D7A' : '#0D1B2A', on ? '#fff' : '#D4C4A8', null, true); }
-    else { const y = yrsOf(D.rows[pr.i][4]); tag(p.x, p.y, `${y}년`, on ? '#778D7A' : '#FFFEFA', on ? '#fff' : '#0D1B2A'); }
-    screenPts.push({ x:p.x, y:p.y - 18, r:22, ref: pr.h != null ? { h:pr.h } : { i:pr.i } });
-  }
+  };
+  const drawOne = (x, y, k, isH, on, yrsTxt, name) => { const sz = drawIcon(x, y, k, isH, on); drawLabel(x, y, sz, isH, on, yrsTxt, name, true); };
+  const items = singles.map(p => { const pr = p.f.properties, isH = pr.h != null;
+    return { p, isH, on:isSel(p), k:isH ? HC[pr.h] : RC[pr.i], age:isH ? (HER[pr.h].y ? YEAR - HER[pr.h].y : 30) : yrsOf(D.rows[pr.i][4]), unk:isH && !HER[pr.h].y, name:isH ? HER[pr.h].n : D.rows[pr.i][1], ref:isH ? { h:pr.h } : { i:pr.i } }; });
+  // 아이콘: 젊은 집 먼저 그리고 오래된 집·공식 노포·선택한 곳이 위로
+  items.sort((a, b) => (a.on - b.on) || (a.isH - b.isH) || (a.age - b.age));
+  for (const it of items) { it.s = drawIcon(it.p.x, it.p.y, it.k, it.isH, it.on); screenPts.push({ x:it.p.x, y:it.p.y - 6, r:S / 2 + 10, ref:it.ref }); }
+  // 업력 숫자: 선택·공식·오래된 집부터 자리를 잡고, 겹치면 생략
+  for (const it of items.slice().reverse()) drawLabel(it.p.x, it.p.y, it.s, it.isH, it.on, it.unk ? '30+' : String(it.age), it.name, it.on);
   // 선택한 곳이 묶음 안에 있어도 항상 보이게
   if (sel && !singles.some(isSel)) {
     const E = ent(sel);
     if (E.lat) { const x = (mx(E.lng / 1e5) - x0) * sx, y = (my(E.lat / 1e5) - y0) * sy;
-      c.beginPath(); c.arc(x, y, 4, 0, 6.2832); c.fillStyle = '#0D1B2A'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke();
-      tag(x, y, `${E.yrs ? E.yrs + '년' : '30년+'}`, '#778D7A', '#fff', null, E.off); }
+      drawOne(x, y, E.off ? HC[sel.h] : RC[sel.i], E.off, true, E.yrs ? String(E.yrs) : '30+', E.name); }
   }
 }
 function tapAt(lat, lng){
@@ -554,12 +550,12 @@ function apply(){
       if (st.mc && RC[i] !== st.mc) continue;
       filtered.push(i);
     }
-    renderRail();
+
     buildIndex();
   }
   const total = filtered.length + herVisible().length;
   $('ageLbl').textContent = `${st.age}년`; $('ageCnt').textContent = `${total.toLocaleString()}곳`;
-  const nf = (st.gu ? 1 : 0) + (st.cat ? 1 : 0);
+  const nf = (st.gu ? 1 : 0) + (st.mc ? 1 : 0);
   const fb = $('fbtn');
   fb.classList.toggle('on', !!nf); fb.innerHTML = ic('sliders', 18) + (nf ? `<span class="n">${nf}</span>` : '');
   shown = 40; frame(); renderSheet();
@@ -568,7 +564,7 @@ function apply(){
 /* ===== 시트 ===== */
 const sheet = $('sheet');
 let snap = 'half';
-const snapH = s => { const H = innerHeight; return s === 'peek' ? 118 : s === 'half' ? Math.round(H * 0.44) : H - 8; };
+const snapH = s => { const H = innerHeight; return s === 'peek' ? 104 : s === 'half' ? Math.round(H * 0.44) : H - 8; };
 function setSnap(s, anim = true){
   snap = s; if (wide()) return;
   sheet.classList.toggle('anim', anim);
@@ -746,7 +742,7 @@ function select(ref, fly){
 }
 $('sbody').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) select(JSON.parse(r.dataset.ref), true); });
 $('sbody').addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e.target.closest('.row'); if (r) select(JSON.parse(r.dataset.ref), true); } });
-$('rail').addEventListener('click', e => { const b = e.target.closest('.mc'); if (!b) return; st.mc = st.mc === b.dataset.c ? '' : b.dataset.c; sel = null; apply(); });
+$('rail').addEventListener('click', e => { const b = e.target.closest('.mc'); if (!b) return; st.mc = st.mc === b.dataset.c ? '' : b.dataset.c; sel = null; apply(); renderRail(); });
 document.querySelector('.tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; tab = t.dataset.t; sel = null; shown = 40; if (D) buildIndex(); frame(); renderSheet(); $('sbody').scrollTop = 0; if (!wide() && snap === 'peek') setSnap('half'); });
 
 /* ===== 상단 ===== */
@@ -758,7 +754,7 @@ $('fbtn').onclick = () => openModal('filter');
 let qT;
 $('q').oninput = e => { $('qClr').hidden = !e.target.value; clearTimeout(qT); qT = setTimeout(() => { st.q = e.target.value.trim().toLowerCase(); sel = null; tab = 'near'; apply(); if (!wide() && st.q && snap === 'peek') setSnap('half'); }, 220); };
 $('qClr').onclick = e => { e.preventDefault(); $('q').value = ''; $('qClr').hidden = true; st.q = ''; apply(); };
-function openModal(id){ for (const m of document.querySelectorAll('.modal')) m.classList.toggle('open', m.id === id); $('scrim').classList.toggle('open', !!id); if (id === 'about') renderAbout(); }
+function openModal(id){ if (id === 'filter') renderRail(); for (const m of document.querySelectorAll('.modal')) m.classList.toggle('open', m.id === id); $('scrim').classList.toggle('open', !!id); if (id === 'about') renderAbout(); }
 $('scrim').onclick = () => openModal(null); $('fDone').onclick = () => openModal(null);
 $('btnAbout').onclick = () => openModal('about');
 $('gu').onchange = e => {
