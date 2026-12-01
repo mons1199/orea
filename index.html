@@ -190,6 +190,87 @@ svg{flex:none}
 .toast{position:fixed;left:50%;top:calc(120px + env(safe-area-inset-top));translate:-50% 0;z-index:3000;background:var(--primary);color:var(--onprimary);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
 
+
+/* ===== 시안 스킨: ?skin=a|b|c ===== */
+.rk,.dst,.steps{display:none}
+/* A 단정 — 하나로 묶은 상단 카드, 흰 알약 묶음, 산세리프 */
+[data-skin=a] .top{left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));padding:4px 4px 6px;background:#fff;border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.10);pointer-events:auto}
+[data-skin=a] .sbar{box-shadow:none;height:46px;border-radius:16px}
+[data-skin=a] .ctrl{margin-top:0;padding:0 12px 4px}
+[data-skin=a] .agebar{box-shadow:none;background:none;height:30px;padding:0;gap:10px}
+[data-skin=a] .agebar input{-webkit-appearance:none;appearance:none;height:22px;background:transparent}
+[data-skin=a] .agebar input::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:#16181B}
+[data-skin=a] .agebar input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:#fff;border:2px solid #16181B;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+[data-skin=a] .tabs{border:0;margin:0;padding:3px;gap:2px;background:#F3F3F1;border-radius:12px}
+[data-skin=a] .tab{flex:1;height:34px;border-radius:9px;font-size:13.5px;color:#7A7F86}
+[data-skin=a] .tab[aria-selected=true]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+[data-skin=a] .tab[aria-selected=true]::after{display:none}
+[data-skin=a] .tabs .sp{display:none}[data-skin=a] .tabs .ib{width:34px;height:34px}
+[data-skin=a] .count h2{font:700 17px/1.2 "IBM Plex Sans KR",sans-serif}
+[data-skin=a] .rk{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:#F5F5F2}
+[data-skin=a] .row{border-color:#F0F0EE;padding:11px 0}
+[data-skin=a] .row h3,[data-skin=a] .row .r b{font-family:"IBM Plex Sans KR",sans-serif;font-weight:600}
+[data-skin=a] .row h3{font-size:15.5px}
+[data-skin=a] .dt h1{font:700 24px/1.25 "IBM Plex Sans KR",sans-serif;letter-spacing:-.01em}
+[data-skin=a] .kick{letter-spacing:.04em;font-size:12px;color:#8A8F96}
+[data-skin=a] .dt .lead,[data-skin=a] .story p{font-family:"IBM Plex Sans KR",sans-serif;font-size:14.5px;color:#3A3F46}
+[data-skin=a] .info li,[data-skin=a] .near{border-color:#F0F0EE}
+
+/* B 먹과 도장 — 흑백 + 붉은 도장, 업력 단계 버튼, 명조 */
+[data-skin=b]{--accent:#B3261E}
+[data-skin=b] .sbar{border-radius:10px;box-shadow:none;border:1.5px solid #16181B;height:46px}
+[data-skin=b] .agebar{display:none}
+[data-skin=b] .ctrl{margin:8px -14px 0;padding:0 14px;overflow-x:auto;scrollbar-width:none}
+[data-skin=b] .steps{display:flex;gap:6px}
+.steps button{flex:none;height:34px;padding:0 13px;border-radius:8px;background:#fff;border:1px solid #D9D9D6;font:600 13.5px/1 "Noto Serif KR",serif;color:#16181B;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.steps button[aria-pressed=true]{background:#16181B;border-color:#16181B;color:#fff}
+.steps em{font-style:normal;font-family:"IBM Plex Sans KR";font-weight:500;font-size:11.5px;opacity:.65;margin-left:5px}
+[data-skin=b] .sheet{border-radius:14px 14px 0 0}
+[data-skin=b] .tabs{border-color:#16181B}
+[data-skin=b] .tab{font-family:"Noto Serif KR",serif;font-size:14.5px}
+[data-skin=b] .tab[aria-selected=true]::after{height:3px;background:#B3261E}
+[data-skin=b] .count h2{font-size:22px}
+[data-skin=b] .row{flex-direction:row-reverse;justify-content:flex-end;gap:16px;border-color:#E6E6E3}
+[data-skin=b] .row .r{text-align:left;width:68px;white-space:nowrap}
+[data-skin=b] .row .r b{font:700 24px/1 "Noto Serif KR",serif;color:#16181B}
+[data-skin=b] .row .r small{display:block;margin-top:4px;font-size:10.5px}
+[data-skin=b] .row .bd{color:#B3261E}
+[data-skin=b] .kick{color:#B3261E;letter-spacing:.18em}
+[data-skin=b] .dst{display:grid;place-items:center;align-content:center;flex:none;width:58px;height:58px;border-radius:6px;background:#B3261E;color:#fff;font:700 22px/1 "Noto Serif KR",serif;box-shadow:inset 0 0 0 3px #B3261E,inset 0 0 0 4.5px rgba(255,255,255,.6)}
+[data-skin=b] .dst small{font:500 10px/1 "IBM Plex Sans KR";margin-top:3px;opacity:.85}
+[data-skin=b] .dt h1{font-size:28px}
+[data-skin=b] .dacts .btn,[data-skin=b] .btn{border-radius:8px}
+[data-skin=b] .dacts .btn.nv{border-radius:8px}
+[data-skin=b] .info li,[data-skin=b] .near{border-color:#E6E6E3}
+
+/* C 말랑 — 흰 타일 아이콘, 업력별 색, 둥근 카드 */
+[data-skin=c]{--bg:#F6F6F4}
+[data-skin=c] .sbar{border-radius:999px;height:50px;padding-left:18px;box-shadow:0 6px 20px rgba(0,0,0,.10)}
+[data-skin=c] .agebar{border-radius:999px;height:44px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+[data-skin=c] .agebar input{-webkit-appearance:none;appearance:none;background:transparent;height:24px}
+[data-skin=c] .agebar input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#9AA5B1,#4C9A6A 20%,#3D7BD9 40%,#7A5CD6 58%,#E08A2E 76%,#D9483B)}
+[data-skin=c] .agebar input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+[data-skin=c] .sheet{background:#F6F6F4;border-radius:28px 28px 0 0}
+[data-skin=c] .tabs{border:0;margin:0;padding:0;gap:6px}
+[data-skin=c] .tab{height:34px;padding:0 14px;border-radius:999px;background:#fff;color:#6B7078;font-size:13.5px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+[data-skin=c] .tab[aria-selected=true]{background:#16181B;color:#fff}
+[data-skin=c] .tab[aria-selected=true]::after{display:none}
+[data-skin=c] .count h2{font:700 18px/1.2 "IBM Plex Sans KR",sans-serif}
+[data-skin=c] .list{display:grid;gap:8px}
+[data-skin=c] .row{background:#fff;border:0;border-radius:18px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+[data-skin=c] .rk{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:14px;background:#F3F1EC}
+[data-skin=c] .row h3{font:600 15.5px/1.3 "IBM Plex Sans KR",sans-serif}
+[data-skin=c] .row .r b{display:inline-block;font:700 13px/1 "IBM Plex Sans KR";color:#fff;background:var(--bc,#16181B);padding:6px 9px;border-radius:999px}
+[data-skin=c] .row .r small{display:block;margin-top:5px}
+[data-skin=c] .dec{padding-left:4px}
+[data-skin=c] .dt h1{font:700 24px/1.25 "IBM Plex Sans KR",sans-serif}
+[data-skin=c] .ph{border-radius:20px}
+[data-skin=c] .dacts .btn{border-radius:999px}
+[data-skin=c] .dacts .sq{border-radius:50%}
+[data-skin=c] .info{background:#fff;border-radius:18px;padding:2px 14px;margin-top:16px}
+[data-skin=c] .info li:first-child{border-top:0}
+[data-skin=c] .dt .lead{font-family:"IBM Plex Sans KR",sans-serif}
+
 @media (min-width:900px){
   .sheet{top:0;bottom:0;left:0;right:auto;width:420px;height:auto;border-radius:0;transform:none!important;box-shadow:6px 0 30px #0d1b2a1c}
   .grab{display:none}.shead{cursor:default;padding-top:18px}
@@ -205,7 +286,7 @@ svg{flex:none}
 <header class="top">
   <label class="sbar"><span id="sIc"></span><input id="q" type="search" placeholder="식당, 동네 검색" autocomplete="off" aria-label="식당, 동네 검색"><button class="clr" id="qClr" aria-label="검색어 지우기" hidden></button><button class="fb" id="fbtn" aria-label="필터"></button></label>
   <div class="ctrl">
-    <label class="agebar"><span class="al"><b id="ageLbl">10년</b> 이상</span><input type="range" id="age" min="10" max="80" step="5" value="10" aria-label="업력 몇 년 이상"><span class="ac" id="ageCnt"></span></label></div>
+    <label class="agebar"><span class="al"><b id="ageLbl">10년</b> 이상</span><input type="range" id="age" min="10" max="80" step="5" value="10" aria-label="업력 몇 년 이상"><span class="ac" id="ageCnt"></span></label><div class="steps" id="steps" role="group" aria-label="업력"></div></div>
 </header>
 
 <section class="sheet" id="sheet" aria-label="식당">
@@ -243,6 +324,9 @@ const NAVER_KEY = 'xhyrryghzu'; // 네이버 클라우드 Maps 앱의 Client ID
 const GOOGLE_KEY = ''; // Google Maps Platform API 키 (Maps JavaScript API + Places API (New), 사이트 주소로 제한)
 
 const $ = id => document.getElementById(id);
+const SKIN = (new URLSearchParams(location.search).get('skin') || '').toLowerCase();
+if (SKIN) document.documentElement.dataset.skin = SKIN;
+const BAND = a => a >= 60 ? '#D9483B' : a >= 50 ? '#E08A2E' : a >= 40 ? '#7A5CD6' : a >= 30 ? '#3D7BD9' : a >= 20 ? '#4C9A6A' : '#8E9AA6';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc = encodeURIComponent;
 const P = {
@@ -392,14 +476,32 @@ function drawDots(){
   const P = cs.map(f => ({ f, x:(mx(f.geometry.coordinates[0]) - x0) * sx, y:(my(f.geometry.coordinates[1]) - y0) * sy }));
   c.textAlign = 'center'; c.textBaseline = 'middle';
   // 묶음: 세이지 원 + 은은한 테두리, 숫자
+  const SANS = '"IBM Plex Sans KR", system-ui, sans-serif', SERIF = '"Noto Serif KR", Georgia, serif';
   for (const p of P) {
     if (!p.f.properties.cluster) continue;
-    const n = p.f.properties.point_count, r = Math.min(24, 12 + Math.log2(n) * 1.5);
-    c.beginPath(); c.arc(p.x, p.y, r + 6, 0, 6.2832); c.fillStyle = 'rgba(119,141,122,.25)'; c.fill();
-    c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fillStyle = '#778D7A'; c.fill();
-    c.fillStyle = '#FFFFFF'; c.font = `600 ${n >= 1000 ? 12 : 13}px "IBM Plex Sans KR", system-ui, sans-serif`;
-    c.fillText(n >= 10000 ? (n / 1000).toFixed(0) + 'k' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n), p.x, p.y + .5);
-    screenPts.push({ x:p.x, y:p.y, r:r + 6, cid:p.f.properties.cluster_id, lng:p.f.geometry.coordinates[0], lat:p.f.geometry.coordinates[1] });
+    const n = p.f.properties.point_count, txt = n >= 10000 ? (n / 1000).toFixed(0) + 'k' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+    let r = Math.min(24, 12 + Math.log2(n) * 1.5);
+    if (SKIN === 'a') {
+      c.font = `600 12.5px ${SANS}`; const w = Math.max(30, c.measureText(txt).width + 18), h = 26;
+      c.save(); c.shadowColor = 'rgba(0,0,0,.16)'; c.shadowBlur = 6; c.shadowOffsetY = 2; rr(c, p.x - w / 2, p.y - h / 2, w, h, 13); c.fillStyle = '#fff'; c.fill(); c.restore();
+      rr(c, p.x - w / 2 + .5, p.y - h / 2 + .5, w - 1, h - 1, 12.5); c.lineWidth = 1; c.strokeStyle = '#DEDEDA'; c.stroke();
+      c.fillStyle = '#16181B'; c.fillText(txt, p.x, p.y + .5); r = w / 2;
+    } else if (SKIN === 'b') {
+      r = Math.min(23, 11 + Math.log2(n) * 1.4);
+      c.beginPath(); c.arc(p.x, p.y, r + 3.5, 0, 6.2832); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = '#16181B'; c.stroke();
+      c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fillStyle = '#16181B'; c.fill();
+      c.fillStyle = '#fff'; c.font = `700 ${n >= 1000 ? 12 : 13}px ${SERIF}`; c.fillText(txt, p.x, p.y + 1);
+    } else if (SKIN === 'c') {
+      r = Math.min(24, 13 + Math.log2(n) * 1.4); const ring = n >= 200 ? '#D9483B' : n >= 40 ? '#E08A2E' : n >= 10 ? '#3D7BD9' : '#4C9A6A';
+      c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 8; c.shadowOffsetY = 2; c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fillStyle = '#fff'; c.fill(); c.restore();
+      c.beginPath(); c.arc(p.x, p.y, r - 2, 0, 6.2832); c.lineWidth = 3; c.strokeStyle = ring; c.stroke();
+      c.fillStyle = '#16181B'; c.font = `700 ${n >= 1000 ? 11.5 : 13}px ${SANS}`; c.fillText(txt, p.x, p.y + .5);
+    } else {
+      c.beginPath(); c.arc(p.x, p.y, r + 6, 0, 6.2832); c.fillStyle = 'rgba(119,141,122,.25)'; c.fill();
+      c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fillStyle = '#778D7A'; c.fill();
+      c.fillStyle = '#FFFFFF'; c.font = `600 ${n >= 1000 ? 12 : 13}px ${SANS}`; c.fillText(txt, p.x, p.y + .5); r += 6;
+    }
+    screenPts.push({ x:p.x, y:p.y, r:r + 4, cid:p.f.properties.cluster_id, lng:p.f.geometry.coordinates[0], lat:p.f.geometry.coordinates[1] });
   }
   // 한 곳: 점 + 업력 태그
   const tag = (x, y, txt, bg, fg, ring, serif) => {
@@ -427,7 +529,14 @@ function drawDots(){
   const drawIcon = (x, y, k, isH, on) => {
     const s = on ? S + 8 : isH ? S + 4 : S, im = ICON[k];
     if (on) { c.beginPath(); c.ellipse(x, y + s * .42, s * .42, s * .13, 0, 0, 6.2832); c.fillStyle = 'rgba(119,141,122,.35)'; c.fill(); }
-    if (im && im.complete) { c.save(); c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 5; c.shadowOffsetY = 2; c.drawImage(im, x - s / 2, y - s / 2, s, s); c.restore(); }
+    if (SKIN === 'c') {
+      const t = s + 10;
+      c.save(); c.shadowColor = 'rgba(0,0,0,.20)'; c.shadowBlur = 8; c.shadowOffsetY = 3; rr(c, x - t / 2, y - t / 2, t, t, 11); c.fillStyle = '#fff'; c.fill(); c.restore();
+      if (on || isH) { rr(c, x - t / 2 + 1, y - t / 2 + 1, t - 2, t - 2, 10); c.lineWidth = 2; c.strokeStyle = on ? '#16181B' : '#C9A86A'; c.stroke(); }
+      if (im && im.complete) c.drawImage(im, x - s * .4, y - s * .4, s * .8, s * .8);
+      return t;
+    }
+    if (im && im.complete) { c.save(); c.shadowColor = SKIN ? 'rgba(0,0,0,.22)' : 'rgba(0,0,0,.28)'; c.shadowBlur = 5; c.shadowOffsetY = 2; c.drawImage(im, x - s / 2, y - s / 2, s, s); c.restore(); }
     return s;
   };
   const drawLabel = (x, y, s, isH, on, yrsTxt, name, force) => {
@@ -435,7 +544,17 @@ function drawDots(){
     const w = Math.ceil(c.measureText(yrsTxt).width) + 12, h = 19, tx = x - w / 2, ty = y - s / 2 - 1 - h;
     if (!force && !free(tx, ty, w, h)) return;
     boxes.push([tx, ty, w, h]);
-    pill(x, y - s / 2 - 1, yrsTxt, on ? '#778D7A' : isH ? '#0D1B2A' : '#16181B', on ? '#fff' : isH ? '#D4C4A8' : '#fff', isH);
+    if (SKIN === 'b') {
+      c.font = `700 12px "Noto Serif KR", Georgia, serif`; const bw = Math.ceil(c.measureText(yrsTxt).width) + 10, bh = 19, bx = x - bw / 2, by = y - s / 2 - 1 - bh;
+      rr(c, bx, by, bw, bh, 3); c.fillStyle = on ? '#16181B' : '#B3261E'; c.fill();
+      if (isH) { rr(c, bx + 2, by + 2, bw - 4, bh - 4, 2); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.75)'; c.stroke(); }
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(yrsTxt, x, by + bh / 2 + .5);
+    } else if (SKIN === 'c') {
+      const ag = parseInt(yrsTxt) || 30; pill(x, y - s / 2 - 2, yrsTxt + '년', on ? '#16181B' : BAND(ag), '#fff', false);
+    } else if (SKIN === 'a') {
+      pill(x, y - s / 2 - 1, yrsTxt, on ? '#16181B' : '#fff', on ? '#fff' : '#16181B', false);
+      if (!on) { const w2 = Math.ceil(c.measureText(yrsTxt).width) + 12; rr(c, x - w2 / 2 + .5, y - s / 2 - 1 - 19 + .5, w2 - 1, 18, 9); c.lineWidth = 1; c.strokeStyle = isH ? '#16181B' : '#D8D8D4'; c.stroke(); }
+    } else pill(x, y - s / 2 - 1, yrsTxt, on ? '#778D7A' : isH ? '#0D1B2A' : '#16181B', on ? '#fff' : isH ? '#D4C4A8' : '#fff', isH);
     if (name && zz >= 18) {
       c.font = '600 12.5px "IBM Plex Sans KR", system-ui, sans-serif'; const nw = c.measureText(name).width, lx = x + s / 2 + 3;
       if (force || free(lx, y - 8, nw, 16)) { boxes.push([lx, y - 8, nw, 16]); c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,.95)'; c.strokeText(name, lx, y); c.fillStyle = '#16181B'; c.fillText(name, lx, y); }
@@ -610,7 +729,8 @@ function sortRefs(refs){
   else refs.sort((a, b) => key(a) - key(b));
   return refs;
 }
-const rowHTML = E => `<li class="row" data-ref='${JSON.stringify(E.ref)}' tabindex="0"><div class="tx"><h3>${esc(E.name)}</h3><p>${esc(E.menu)} · ${esc(E.gu)}${E.off ? ` · <span class="bd">${esc(E.badges[0])}</span>` : ''}${E.lat ? '' : ' · 위치 확인 필요'}</p></div><div class="r"><b>${E.yrs ? E.yrs + '년' : '30년+'}</b><small>${E.off ? (E.yrs ? 'since ' + E.yearLabel : '오래가게') : E.yearLabel + ' 인허가'}</small></div></li>`;
+const mkOf = E => E.off ? HC[E.ref.h] : RC[E.ref.i];
+const rowHTML = E => `<li class="row" data-ref='${JSON.stringify(E.ref)}' tabindex="0" style="--bc:${BAND(E.yrs || 30)}">${SKIN ? `<span class="rk">${iconSVG(mkOf(E), 28)}</span>` : ''}<div class="tx"><h3>${esc(E.name)}</h3><p>${esc(E.menu)} · ${esc(E.gu)}${E.off ? ` · <span class="bd">${esc(E.badges[0])}</span>` : ''}${E.lat ? '' : ' · 위치 확인 필요'}</p></div><div class="r"><b>${E.yrs ? E.yrs + '년' : '30년+'}</b><small>${E.off ? (E.yrs ? 'since ' + E.yearLabel : '오래가게') : E.yearLabel + ' 인허가'}</small></div></li>`;
 function renderSheet(){
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', t.dataset.t === tab && !sel);
   $('savedN').textContent = saved.size ? saved.size : '';
@@ -707,7 +827,7 @@ function renderDetail(){
   const nb = nearby(E, 4);
   body.innerHTML = `<div class="dt">
     <button class="dx" id="dBack" aria-label="닫기">${ic('x', 18)}</button>
-    <div class="dhead"><div><div class="ph${GOOGLE_KEY && E.lat ? ' load' : ''}" id="ph">${thumb(E)}</div><div class="phc" id="phc"></div></div><div class="tx">
+    <div class="dhead">${SKIN === 'b' ? `<span class="dst">${E.yrs || '30+'}<small>년</small></span>` : ''}<div${SKIN === 'b' ? ' hidden' : ''}><div class="ph${GOOGLE_KEY && E.lat ? ' load' : ''}" id="ph">${thumb(E)}</div><div class="phc" id="phc"></div></div><div class="tx">
     <span class="kick">${E.off ? (E.yrs ? `SINCE ${E.yearLabel}` : '서울시 오래가게') : `인허가 ${E.yearLabel}`} · ${esc(E.gu)}</span>
     <h1>${esc(E.name)}</h1>
     <p class="sub">${esc(E.menu)}${E.off ? ` · ${esc(E.badges[0])}` : ''} · ${E.yrs ? E.yrs + '년째' : '30년 이상'}</p></div></div>
@@ -776,6 +896,11 @@ document.querySelector('.tabs').addEventListener('click', e => { const t = e.tar
 /* ===== 상단 ===== */
 $('age').value = st.age;
 let ageRaf = 0;
+{ const sw = $('steps'), opts = [10, 20, 30, 40, 50, 60, 70];
+  const sync = () => { for (const b of sw.children) b.setAttribute('aria-pressed', +b.dataset.v === st.age); };
+  sw.innerHTML = opts.map(v => `<button data-v="${v}">${v}년+</button>`).join('');
+  sw.onclick = e => { const b = e.target.closest('button'); if (!b) return; $('age').value = b.dataset.v; $('age').dispatchEvent(new Event('input')); };
+  $('age').addEventListener('input', sync); setTimeout(sync); }
 $('age').addEventListener('input', e => { st.age = +e.target.value; $('ageLbl').textContent = `${st.age}년`; if (!ageRaf) ageRaf = requestAnimationFrame(() => { ageRaf = 0; sel = null; apply(); }); });
 $('age').addEventListener('change', () => { try { localStorage.setItem('orae.age', st.age); } catch (e) {} });
 $('fbtn').onclick = () => openModal('filter');
