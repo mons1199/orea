@@ -147,8 +147,13 @@ svg{flex:none}
 .dt .lead{font:500 14.5px/1.7 var(--serif);color:#2B3A52;margin:14px 0 0}
 .dacts{display:flex;gap:8px;margin-top:16px}
 .dacts .btn{border-radius:12px;min-height:46px;font-size:14.5px}
-.dacts .btn.pri{flex:1.4;gap:7px}
+.dacts .btn.rt{flex:1;gap:6px;padding:0 8px;font-size:14px;white-space:nowrap}
+.btn.nvr{background:#03C75A;color:#fff;border-color:transparent}
+.btn.kk{background:#FEE500;color:#191919;border-color:transparent}
+.btn.bl{background:#fff}
+.btn.nvm{background:#03C75A;border-color:transparent}
 .btn.nv{background:#03C75A;color:#fff;border-color:transparent}
+.btn.nvm{background:#03C75A;color:#fff}
 .btn.nv:active{background:#02B350}
 .nvi{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.22)}
 .ph{cursor:pointer}.dacts .btn.o{flex:1}.dacts .sq{width:46px;flex:none;padding:0}
@@ -285,13 +290,14 @@ svg{flex:none}
 [data-skin=c] .agebar input::-webkit-slider-runnable-track{width:14px;height:100%;border-radius:7px;background:linear-gradient(0deg,#9AA5B1,#4C9A6A 20%,#3D7BD9 40%,#7A5CD6 58%,#E08A2E 76%,#D9483B)}
 [data-skin=c] .agebar input::-webkit-slider-thumb{width:28px;height:28px;margin:0 0 0 -7px;border:3px solid #fff;background:#16181B;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 [data-skin=c] .agebar .ac{min-width:0;text-align:center;font-size:10px;line-height:1.2;color:var(--mute)}
-@media (min-width:900px){[data-skin=c] .agebar{right:16px}}
+@media (min-width:900px){[data-skin=c] .agebar{right:436px}}
 
 @media (min-width:900px){
-  .sheet{top:0;bottom:0;left:0;right:auto;width:420px;height:auto;border-radius:0;transform:none!important;box-shadow:6px 0 30px #0d1b2a1c}
+  .sheet{top:0;bottom:0;right:0;left:auto;width:420px;height:auto;border-radius:0;transform:none!important;box-shadow:-6px 0 30px #0d1b2a1c}
   .grab{display:none}.shead{cursor:default;padding-top:18px}
-  .top{left:420px}
-  .modal{left:420px;right:auto;width:440px;margin:0 0 0 20px;bottom:20px;border-radius:24px}
+  .top{left:0;right:420px}
+  .modal{left:auto;right:420px;width:440px;margin:0 20px 0 0;bottom:20px;border-radius:24px;transform:translateY(calc(100% + 40px))}
+  .modal.open{transform:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -749,7 +755,7 @@ function setSnap(s, anim = true){
 })();
 function visibleMapCenter(){
   const W = innerWidth, H = innerHeight;
-  if (wide()) return [420 + (W - 420) / 2, H / 2];
+  if (wide()) return [(W - 420) / 2, H / 2];
   const top = 120, bottom = H - snapH(snap === 'full' ? 'half' : snap);
   return [W / 2, top + (bottom - top) / 2];
 }
@@ -836,6 +842,10 @@ function photoFor(E){
 const LL = E => [E.lat / 1e5, E.lng / 1e5];
 const merc = E => { const [la, ln] = LL(E); return [ln * 20037508.34 / 180, Math.log(Math.tan((90 + la) * Math.PI / 360)) * 20037508.34 / Math.PI]; };
 // 이름 + 구로만 검색하고(괄호 주소는 네이버가 못 찾음) 지도 중심을 가게 좌표로 맞춘다
+const NVR_I = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#fff"/><path d="M7 6.5h3.4l3.4 5.2V6.5H17v11h-3.4l-3.4-5.2v5.2H7z" fill="#03C75A"/></svg>';
+const KK_I = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 22s7-6.4 7-12.2A7 7 0 0 0 5 9.8C5 15.6 12 22 12 22z" fill="#3C1E1E"/><circle cx="12" cy="9.8" r="2.6" fill="#FEE500"/></svg>';
+const BL_I = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="1" y="3" width="22" height="16" rx="5" fill="#03C75A"/><path d="M9 19l3 3 3-3z" fill="#03C75A"/><text x="12" y="15.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="9" fill="#fff">blog</text></svg>';
+const kakaoRoute = E => E.lat ? `https://map.kakao.com/link/to/${enc(E.name)},${E.lat / 1e5},${E.lng / 1e5}` : `https://map.kakao.com/link/search/${enc(E.name + ' ' + E.gu)}`;
 const NV_I = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s7-6.4 7-12.2A7 7 0 0 0 5 9.8C5 15.6 12 22 12 22z" fill="#fff"/><path d="M9.3 6.6h1.9l1.7 2.6V6.6h1.8v6.2h-1.9l-1.7-2.6v2.6H9.3z" fill="#03C75A"/></svg>';
 const ROUTE_I = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>';
 const nvURL = E => { const q = enc(`${E.name} ${E.gu}`); if (!E.lat) return `https://map.naver.com/p/search/${q}`; const [x, y] = merc(E); return `https://map.naver.com/p/search/${q}?c=${x.toFixed(2)},${y.toFixed(2)},17,0,0,0,dh`; };
@@ -872,9 +882,10 @@ function renderDetail(){
     <p class="sub">${esc(E.menu)}${E.off ? ` · ${esc(E.badges[0])}` : ''} · ${E.yrs ? E.yrs + '년째' : '30년 이상'}</p></div></div>
     ${E.story ? `<p class="lead">${esc(E.story.split('. ')[0].replace(/\.?$/, '.'))}</p>` : ''}
     <div class="dacts">
-      <button class="btn pri rt" id="dRoute">${ROUTE_I}길찾기</button>
-      <a class="btn o" href="${E.story ? '#story' : `https://search.naver.com/search.naver?ssc=tab.blog.all&query=${enc(q)}`}" ${E.story ? 'id="toStory"' : 'target="_blank" rel="noopener noreferrer"'}>${E.story ? '이야기 더 보기' : '블로그 후기'}</a>
-      <a class="btn sq nv" href="${nvURL(E)}" target="_blank" rel="noopener noreferrer" aria-label="네이버 플레이스에서 보기" title="네이버 플레이스">${NV_I}</a>
+      <button class="btn rt nvr" id="dRoute" aria-label="네이버 지도로 길찾기">${NVR_I}길찾기</button>
+      <a class="btn rt kk" href="${kakaoRoute(E)}" target="_blank" rel="noopener noreferrer" aria-label="카카오맵으로 길찾기">${KK_I}길찾기</a>
+      <a class="btn sq bl" href="https://m.search.naver.com/search.naver?ssc=tab.m_blog.all&query=${enc(q)}" target="_blank" rel="noopener noreferrer" aria-label="네이버 블로그 후기" title="네이버 블로그">${BL_I}</a>
+      <a class="btn sq nvm" href="${nvURL(E)}" target="_blank" rel="noopener noreferrer" aria-label="네이버 지도에서 보기" title="네이버 지도">${NV_I}</a>
       <button class="btn sq" id="dSave" aria-pressed="${saved.has(E.key)}" aria-label="${saved.has(E.key) ? '저장됨' : '저장'}">${ic('heart', 18)}</button>
     </div>
     <ul class="info">
