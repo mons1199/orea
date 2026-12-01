@@ -430,7 +430,7 @@ function initNaver(){
   M.zoom = () => M.map.getZoom();
   M.bounds = () => { const b = M.map.getBounds(); return { s:b.getSW().lat(), w:b.getSW().lng(), n:b.getNE().lat(), e:b.getNE().lng() }; };
   M.view = (lat, lng, z) => { if (z != null) M.map.setZoom(z, false); M.map.setCenter(new N.LatLng(lat, lng)); };
-  M.fit = b => M.map.fitBounds(new N.LatLngBounds(new N.LatLng(b.s, b.w), new N.LatLng(b.n, b.e)));
+  M.fit = (b, p) => M.map.fitBounds(new N.LatLngBounds(new N.LatLng(b.s, b.w), new N.LatLng(b.n, b.e)), p ? { top:p.t, right:p.r, bottom:p.b, left:p.l } : undefined);
   M.panBy = (x, y) => M.map.panBy(new N.Point(x, y));
   M.resize = () => M.map.setSize?.(new N.Size(wrap.clientWidth, wrap.clientHeight));
   N.Event.addListener(M.map, 'bounds_changed', () => frame());
@@ -446,7 +446,7 @@ function initLeaflet(){
   M.zoom = () => map.getZoom();
   M.bounds = () => { const b = map.getBounds(); return { s:b.getSouth(), w:b.getWest(), n:b.getNorth(), e:b.getEast() }; };
   M.view = (lat, lng, z) => map.setView([lat, lng], z ?? map.getZoom(), { animate:false });
-  M.fit = b => map.fitBounds([[b.s, b.w], [b.n, b.e]]);
+  M.fit = (b, p) => map.fitBounds([[b.s, b.w], [b.n, b.e]], p ? { paddingTopLeft:[p.l, p.t], paddingBottomRight:[p.r, p.b], animate:false } : {});
   M.panBy = (x, y) => map.panBy([x, y], { animate:false });
   M.resize = () => map.invalidateSize();
   map.on('move', frame); map.on('moveend', idle);
@@ -498,6 +498,7 @@ function drawDots(){
     c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const x of NAT.sido.slice().sort((a, b) => b.n - a.n)) {
       if (!x.n) continue;
+      if (ranges.some(rg => rg.code === x.code)) continue; // 불러온 곳은 실제 묶음으로
       const v = cnt[x.code]; if (v === 0) continue;
       const at = SIDO_AT[x.code] || x.c, px = (mx(at[1]) - x0) * sx, py = (my(at[0]) - y0) * sy;
       const t1 = x.name, t2 = v == null ? '보기' : v >= 10000 ? (v / 10000).toFixed(1) + '만' : v.toLocaleString();
@@ -512,7 +513,6 @@ function drawDots(){
       c.fillStyle = '#16181B'; c.font = '700 13px "IBM Plex Sans KR", system-ui, sans-serif'; c.fillText(t1, tx + w2 + 18 + (w - w2 - 18) / 2 - 2, py + .5);
       screenPts.push({ x:px, y:py, r:w / 2, sido:x });
     }
-    return;
   }
   const pad = (b.e - b.w) * 0.08;
   const cs = index.getClusters([b.w - pad, b.s - pad, b.e + pad, b.n + pad], Math.floor(M.zoom() + 0.01));
@@ -627,7 +627,17 @@ function tapAt(lat, lng){
   if (!best) return;
   // 누른 곳을 보이는 지도 한가운데로 두고 확대
   const centerAt = (la, ln, z) => { M.view(la, ln, z); const [cx, cy] = visibleMapCenter(); M.panBy(innerWidth / 2 - cx, innerHeight / 2 - cy); };
-  if (best.sido) { const at = SIDO_AT[best.sido.code] || best.sido.c; loadSido(best.sido.code); centerAt(at[0], at[1], Z_NAT + 1); return; }
+  if (best.sido) {
+    const code = best.sido.code;
+    loadSido(code).then(() => {
+      const rg = ranges.find(r => r.code === code); if (!rg) return;
+      const la = [], ln = [];
+      for (const i of filtered) if (i >= rg.start && i < rg.end) { const r = D.rows[i]; if (r[5]) { la.push(r[5] / 1e5); ln.push(r[6] / 1e5); } }
+      if (code === '11') for (const k of herVisible()) { const h = HER[k]; if (h.lat) { la.push(h.lat / 1e5); ln.push(h.lng / 1e5); } }
+      fitPoints(la, ln);
+    });
+    return;
+  }
   if (best.cid != null) { const z = Math.min(index.getClusterExpansionZoom(best.cid), 18); centerAt(best.lat, best.lng, z); return; }
   select(best.ref, false);
 }
@@ -760,6 +770,16 @@ function visibleMapCenter(){
   if (wide()) return [(W - 420) / 2, H / 2];
   const top = 120, bottom = H - snapH(snap === 'full' ? 'half' : snap);
   return [W / 2, top + (bottom - top) / 2];
+}
+// 보이는 지도 영역(검색창·게이지·식당 창을 뺀 곳)에 점들이 다 들어오게 맞춘다
+function fitPoints(la, ln){
+  if (!la.length) return;
+  la = la.slice().sort((a, b) => a - b); ln = ln.slice().sort((a, b) => a - b);
+  const f = la.length > 30 ? .02 : 0, q = (a, t) => a[Math.min(a.length - 1, Math.floor(a.length * t))];
+  let b = { s:q(la, f), n:q(la, 1 - f) || la[la.length - 1], w:q(ln, f), e:q(ln, 1 - f) || ln[ln.length - 1] };
+  const pad = wide() ? { t:90, r:420 + 80, b:40, l:40 } : { t:90, r:76, b:snapH(snap === 'full' ? 'half' : snap) + 30, l:30 };
+  if (b.n - b.s < .004 && b.e - b.w < .004) { const c = [(b.s + b.n) / 2, (b.w + b.e) / 2]; b = { s:c[0] - .002, n:c[0] + .002, w:c[1] - .002, e:c[1] + .002 }; }
+  M.fit(b, pad);
 }
 function inView(){
   if (!M.kind || !D) return [];
@@ -969,8 +989,8 @@ $('gu').onchange = async e => {
   if (!M.kind) return;
   if (st.gu && filtered.length) {
     const la = [], ln = []; for (const i of filtered) { const r = D.rows[i]; if (r[5]) { la.push(r[5] / 1e5); ln.push(r[6] / 1e5); } }
-    la.sort((a, b) => a - b); ln.sort((a, b) => a - b); const q = (a, f) => a[Math.min(a.length - 1, Math.floor(a.length * f))];
-    if (la.length) { M.fit({ s:q(la, .03), w:q(ln, .03), n:q(la, .97), e:q(ln, .97) }); setTimeout(() => { if (M.zoom() < Z_NAT + 1) M.view(q(la, .5), q(ln, .5), Z_NAT + 1); }, 60); }
+    for (const k of herVisible()) { const h = HER[k]; if (h.lat) { la.push(h.lat / 1e5); ln.push(h.lng / 1e5); } }
+    fitPoints(la, ln);
   }
   else M.fit(SEOUL);
 };
