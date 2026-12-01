@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>오래 · 서울 노포 지도</title>
-<meta name="description" content="시간이 증명한 서울 식당 4만여 곳과 서울미래유산·오래가게 74곳의 이야기를 지도에서 찾아보세요.">
+<title>오래 · 노포 지도</title>
+<meta name="description" content="시간이 증명한 전국 식당 28만여 곳과 서울미래유산·오래가게 74곳의 이야기를 지도에서 찾아보세요.">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,15 +17,15 @@
 <meta property="og:site_name" content="오래">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:url" content="https://mons1199.github.io/orea/">
-<meta property="og:title" content="오래 · 서울 노포 지도">
-<meta property="og:description" content="시간이 증명한 식당 4만여 곳, 서울미래유산·오래가게 74곳의 이야기">
+<meta property="og:title" content="오래 · 노포 지도">
+<meta property="og:description" content="시간이 증명한 전국 식당 28만여 곳, 서울미래유산·오래가게 74곳의 이야기">
 <meta property="og:image" content="https://mons1199.github.io/orea/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="서울 지도 위에 찍힌 오래된 식당들과 오래 로고">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="오래 · 서울 노포 지도">
-<meta name="twitter:description" content="시간이 증명한 식당 4만여 곳, 서울미래유산·오래가게 74곳의 이야기">
+<meta name="twitter:title" content="오래 · 노포 지도">
+<meta name="twitter:description" content="시간이 증명한 전국 식당 28만여 곳, 서울미래유산·오래가게 74곳의 이야기">
 <meta name="twitter:image" content="https://mons1199.github.io/orea/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -323,7 +323,7 @@ svg{flex:none}
 <div class="scrim" id="scrim"></div>
 <section class="modal" id="filter" aria-label="필터">
   <div class="grab"></div><h2>필터</h2>
-  <div class="field"><label for="gu">자치구</label><select id="gu"><option value="">서울 전체</option></select></div>
+  <div class="field"><label for="gu">지역</label><select id="gu"><option value="">전국</option></select></div>
   <div class="field"><label>메뉴</label><div class="mgrid" id="rail"></div></div><select id="cat" hidden><option value=""></option></select>
   <div class="field"><label for="sort">목록 정렬</label><select id="sort"><option value="old">오래된 순</option><option value="new">최근 순</option><option value="name">이름 순</option></select></div>
   <div class="two"><button class="btn" id="fReset">초기화</button><button class="btn pri" id="fDone">적용</button></div>
@@ -420,7 +420,7 @@ async function initMap(){
 }
 function initNaver(){
   const N = naver.maps, wrap = $('mapwrap'); M.kind = 'naver';
-  M.map = new N.Map('map', { size:new N.Size(wrap.clientWidth, wrap.clientHeight), center:new N.LatLng(37.5665, 126.978), zoom:11, minZoom:10, maxZoom:19, zoomControl:false, scaleControl:false, mapDataControl:false, logoControlOptions:{ position:N.Position.RIGHT_CENTER } });
+  M.map = new N.Map('map', { size:new N.Size(wrap.clientWidth, wrap.clientHeight), center:new N.LatLng(37.5665, 126.978), zoom:11, minZoom:7, maxZoom:19, zoomControl:false, scaleControl:false, mapDataControl:false, logoControlOptions:{ position:N.Position.RIGHT_CENTER } });
   M.zoom = () => M.map.getZoom();
   M.bounds = () => { const b = M.map.getBounds(); return { s:b.getSW().lat(), w:b.getSW().lng(), n:b.getNE().lat(), e:b.getNE().lng() }; };
   M.view = (lat, lng, z) => { if (z != null) M.map.setZoom(z, false); M.map.setCenter(new N.LatLng(lat, lng)); };
@@ -433,7 +433,7 @@ function initNaver(){
 }
 function initLeaflet(){
   M.kind = 'leaflet';
-  const map = L.map('map', { zoomControl:false, minZoom:10, maxZoom:18, zoomSnap:0.5, maxBounds:[[SEOUL.s - 0.1, SEOUL.w - 0.15], [SEOUL.n + 0.1, SEOUL.e + 0.15]] });
+  const map = L.map('map', { zoomControl:false, minZoom:7, maxZoom:18, zoomSnap:0.5, maxBounds:[[32.6, 123.8], [39.2, 132.2]] });
   M.map = map;
   map.attributionControl.setPrefix(false).addAttribution('경계 © southkorea/seoul-maps');
   map.fitBounds([[SEOUL.s, SEOUL.w], [SEOUL.n, SEOUL.e]]);
@@ -468,7 +468,7 @@ const my = lat => { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.l
 let index = null, screenPts = [];
 const idxCache = new Map();
 function buildIndex(){
-  const key = `${st.age}|${st.gu}|${st.cat}|${st.q}|${tab}|${st.mc}`;
+  const key = `${st.age}|${st.gu}|${st.cat}|${st.q}|${tab}|${st.mc}|${D.rows.length}`;
   if (idxCache.has(key)) { index = idxCache.get(key); return; }
   const feats = [];
   if (tab !== 'heritage') for (const i of filtered) { const r = D.rows[i]; if (r[5]) feats.push({ type:'Feature', properties:{ i, a:yrsOf(r[4]) }, geometry:{ type:'Point', coordinates:[r[6]/1e5, r[5]/1e5] } }); }
@@ -487,6 +487,27 @@ function drawDots(){
   screenPts = [];
   if (!M.kind || !index) return;
   const b = M.bounds(), x0 = mx(b.w), sx = W / (mx(b.e) - x0), y0 = my(b.n), sy = H / (my(b.s) - y0);
+  if (NAT && M.zoom() < Z_NAT) {
+    const cnt = sidoCounts(), taken = [];
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const x of NAT.sido.slice().sort((a, b) => b.n - a.n)) {
+      if (!x.n) continue;
+      const v = cnt[x.code]; if (v === 0) continue;
+      const at = SIDO_AT[x.code] || x.c, px = (mx(at[1]) - x0) * sx, py = (my(at[0]) - y0) * sy;
+      const t1 = x.name, t2 = v == null ? '보기' : v >= 10000 ? (v / 10000).toFixed(1) + '만' : v.toLocaleString();
+      c.font = '700 13px "IBM Plex Sans KR", system-ui, sans-serif'; const w1 = c.measureText(t1).width;
+      c.font = '600 12.5px "IBM Plex Sans KR", system-ui, sans-serif'; const w2 = c.measureText(t2).width;
+      const w = w1 + w2 + 30, h = 32, tx = px - w / 2, ty = py - h / 2;
+      if (taken.some(q => tx < q[0] + q[2] + 4 && tx + w + 4 > q[0] && ty < q[1] + q[3] + 4 && ty + h + 4 > q[1])) continue;
+      taken.push([tx, ty, w, h]);
+      c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 8; c.shadowOffsetY = 2; rr(c, tx, ty, w, h, 16); c.fillStyle = '#fff'; c.fill(); c.restore();
+      rr(c, tx + 4, ty + 4, w2 + 14, h - 8, 12); c.fillStyle = '#16181B'; c.fill();
+      c.fillStyle = '#fff'; c.font = '600 12.5px "IBM Plex Sans KR", system-ui, sans-serif'; c.fillText(t2, tx + 4 + (w2 + 14) / 2, py + .5);
+      c.fillStyle = '#16181B'; c.font = '700 13px "IBM Plex Sans KR", system-ui, sans-serif'; c.fillText(t1, tx + w2 + 18 + (w - w2 - 18) / 2 - 2, py + .5);
+      screenPts.push({ x:px, y:py, r:w / 2, sido:x });
+    }
+    return;
+  }
   const pad = (b.e - b.w) * 0.08;
   const cs = index.getClusters([b.w - pad, b.s - pad, b.e + pad, b.n + pad], Math.floor(M.zoom() + 0.01));
   const P = cs.map(f => ({ f, x:(mx(f.geometry.coordinates[0]) - x0) * sx, y:(my(f.geometry.coordinates[1]) - y0) * sy }));
@@ -598,6 +619,7 @@ function tapAt(lat, lng){
   let best = null, bd = Infinity;
   for (const p of screenPts) { const d = Math.hypot(p.x - x, p.y - y); if (d <= p.r && d < bd) { bd = d; best = p; } }
   if (!best) return;
+  if (best.sido) { const [s, w, n, e] = best.sido.bbox; loadSido(best.sido.code); M.fit({ s, w, n, e }); return; }
   if (best.cid != null) { const z = Math.min(index.getClusterExpansionZoom(best.cid), 18); M.view(best.lat, best.lng, z); return; }
   select(best.ref, false);
 }
@@ -688,7 +710,8 @@ function apply(){
 
     buildIndex();
   }
-  const total = filtered.length + herVisible().length;
+  let total = filtered.length + herVisible().length;
+  if (NAT && !st.gu && !st.mc && !st.q && !st.cat) for (const x of NAT.sido) if (!ranges.some(rg => rg.code === x.code)) total += x.ages[st.age] ?? 0;
   $('ageLbl').textContent = `${st.age}년`; $('ageCnt').textContent = total >= 10000 ? `${(total / 10000).toFixed(1)}만곳` : `${total.toLocaleString()}곳`;
   const nf = (st.gu ? 1 : 0) + (st.mc ? 1 : 0);
   const fb = $('fbtn');
@@ -756,7 +779,7 @@ function renderSheet(){
   if (tab === 'near') {
     const all = !!st.q;
     const refs = sortRefs(all ? herVisible().map(k => ({ h:k })).concat(filtered.map(i => ({ i }))) : inView());
-    cnt.innerHTML = `<h2>${refs.length.toLocaleString()}곳</h2><small>${all ? `“${esc(st.q)}” 검색` : '지도에 보이는 곳'} · 업력 ${st.age}년+${st.gu ? ` · ${esc(st.gu)}` : ''}</small>`;
+    cnt.innerHTML = `<h2>${refs.length.toLocaleString()}곳</h2><small>${all ? `“${esc(st.q)}” 검색${NAT && ranges.length < NAT.sido.filter(x => x.n).length ? '(둘러본 지역)' : ''}` : '지도에 보이는 곳'} · 업력 ${st.age}년+${st.gu ? ` · ${esc(st.gu)}` : ''}</small>`;
     body.innerHTML = refs.length ? `<ul class="list">${refs.slice(0, shown).map(r => rowHTML(ent(r))).join('')}</ul>${refs.length > shown ? `<button class="more" id="more">${(refs.length - shown).toLocaleString()}곳 더 보기</button>` : ''}`
       : `<div class="empty"><h3>이 근처엔 조건에 맞는 곳이 없어요</h3>지도를 넓게 보거나 업력을 낮춰 보세요.</div>`;
   } else if (tab === 'heritage') {
@@ -926,10 +949,16 @@ $('qClr').onclick = e => { e.preventDefault(); $('q').value = ''; $('qClr').hidd
 function openModal(id){ if (id === 'filter') renderRail(); for (const m of document.querySelectorAll('.modal')) m.classList.toggle('open', m.id === id); $('scrim').classList.toggle('open', !!id); if (id === 'about') renderAbout(); }
 $('scrim').onclick = () => openModal(null); $('fDone').onclick = () => openModal(null);
 $('btnAbout').onclick = () => openModal('about');
-$('gu').onchange = e => {
-  st.gu = e.target.value; sel = null; apply();
+$('gu').onchange = async e => {
+  st.gu = e.target.value; sel = null;
+  const sd = st.gu && sidoOfGu(st.gu); if (sd) await loadSido(sd.code);
+  apply();
   if (!M.kind) return;
-  if (st.gu && filtered.length) { let s = 90, w = 180, n = -90, ee = -180; for (const i of filtered) { const r = D.rows[i]; if (!r[5]) continue; const la = r[5]/1e5, ln = r[6]/1e5; s = Math.min(s, la); n = Math.max(n, la); w = Math.min(w, ln); ee = Math.max(ee, ln); } M.fit({ s, w, n, e:ee }); }
+  if (st.gu && filtered.length) {
+    const la = [], ln = []; for (const i of filtered) { const r = D.rows[i]; if (r[5]) { la.push(r[5] / 1e5); ln.push(r[6] / 1e5); } }
+    la.sort((a, b) => a - b); ln.sort((a, b) => a - b); const q = (a, f) => a[Math.min(a.length - 1, Math.floor(a.length * f))];
+    if (la.length) { M.fit({ s:q(la, .03), w:q(ln, .03), n:q(la, .97), e:q(ln, .97) }); setTimeout(() => { if (M.zoom() < Z_NAT + 1) M.view(q(la, .5), q(ln, .5), Z_NAT + 1); }, 60); }
+  }
   else M.fit(SEOUL);
 };
 $('cat').onchange = e => { st.cat = e.target.value; sel = null; apply(); };
@@ -940,18 +969,14 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
 function renderAbout(){
   const m = D?.meta || {};
   $('about').innerHTML = `<div class="grab"></div><div class="prose"><h2>선정 기준</h2>
-    <p style="color:var(--mute);font-size:14px">${esc(m.source || '서울시 일반음식점 인허가 정보')}${m.asOf ? ` · 기준일 ${esc(m.asOf)}` : ''} · ${D ? D.rows.length.toLocaleString() : 0}곳 · 지도: ${M.kind === 'naver' ? 'NAVER 지도' : '기본 지도'}</p>
+    <p style="color:var(--mute);font-size:14px">${esc(m.source || '일반음식점 인허가 정보')}${m.asOf ? ` · 기준일 ${esc(m.asOf)}` : ''} · ${NAT ? NAT.sido.reduce((a, x) => a + x.n, 0).toLocaleString() : 0}곳 · 지도: ${M.kind === 'naver' ? 'NAVER 지도' : '기본 지도'}</p>
     <ul>
-      <li><b>대상</b>: 서울에서 지금 영업 중인 일반음식점 가운데 인허가일자가 10년 이상 지난 곳이에요. 체인점·지점으로 보이는 이름은 뺐어요.</li>
-      <li><b>공식 노포</b>(남색 점·남색 태그): 서울미래유산 식당과 서울시 오래가게예요. 실제 개업연도로 업력을 보여 주고, 이야기에는 출처를 달았어요.</li>
+      <li><b>대상</b>: 전국에서 지금 영업 중인 일반음식점 가운데 인허가일자가 10년 이상 지난 곳이에요. 체인점·지점으로 보이는 이름은 뺐어요.</li>
+      <li><b>공식 노포</b>(서울만, 금색 테두리 타일): 서울미래유산 식당과 서울시 오래가게예요. 실제 개업연도로 업력을 보여 주고, 이야기에는 출처를 달았어요.</li>
       <li><b>한계</b>: 가게를 넘겨받으면 영업자 지위가 승계되어(<a href="https://www.law.go.kr/법령/식품위생법/제39조" target="_blank" rel="noopener noreferrer">식품위생법 제39조</a>) 처음 날짜가 남는 경우가 많고, 가게를 옮기면 새로 신고해 짧게 잡혀요.</li>
     </ul>
     <div class="legend">${TIERS.map(t => `<span><i style="--c:${TC[t]}"></i>${t}년+</span>`).join('')}<span><i style="--c:#0D1B2A;box-shadow:0 0 0 2px #D4C4A8"></i>공식 노포</span></div>
-    <p style="margin-top:18px">서울 열린데이터광장 CSV를 이 기기에서 새로 불러올 수도 있어요.</p>
-    <label class="file">${ic('book', 18)}CSV 불러오기<input type="file" accept=".csv,text/csv" id="csvIn"></label>
-    <div class="prog" hidden id="prog"><i></i></div><p id="loadMsg" style="font-size:14px;color:var(--mute)"></p>
     <button class="btn" style="width:100%;margin-top:10px" id="aClose">닫기</button></div>`;
-  $('csvIn').onchange = e => { const f = e.target.files[0]; if (f) loadCsv(f); };
   $('aClose').onclick = () => openModal(null);
 }
 
@@ -993,19 +1018,56 @@ async function loadCsv(file){
   finally { bar.hidden = true; }
 }
 
+/* ===== 전국: 시·도별로 나눠 지도에 보이는 곳만 불러오기 ===== */
+const Z_NAT = 10; // 이보다 멀리서 보면 시·도 요약만
+// 시·도 요약 알약을 놓을 자리(서로 덜 겹치게 손으로 잡음)
+const SIDO_AT = { '11':[37.57,126.98], '28':[37.45,126.42], '41':[37.15,127.45], '51':[37.75,128.35], '43':[36.85,127.85], '44':[36.5,126.75], '36':[36.62,127.2], '30':[36.3,127.42], '47':[36.4,128.85], '27':[35.85,128.6], '52':[35.75,127.1], '46':[34.85,126.95], '48':[35.3,128.2], '31':[35.58,129.3], '26':[35.12,129.05], '50':[33.4,126.55] };
+let NAT = null; const loaded = new Map(), ranges = [];
+const guIdx = new Map(), catIdx = new Map();
+function sidoOfGu(g){ return NAT?.sido.find(x => x.gu.includes(g)); }
+function loadSido(code){
+  if (loaded.has(code)) return loaded.get(code);
+  const pr = fetch(`data/${code}.json`).then(r => r.json()).then(d => {
+    const gmap = d.gu.map(g => { if (!guIdx.has(g)) { guIdx.set(g, D.gu.length); D.gu.push(g); } return guIdx.get(g); });
+    const cmap = d.cat.map(c => { if (!catIdx.has(c)) { catIdx.set(c, D.cat.length); D.cat.push(c); } return catIdx.get(c); });
+    const start = D.rows.length;
+    for (const r of d.rows) { r[2] = gmap[r[2]]; r[3] = cmap[r[3]]; D.rows.push(r); }
+    ranges.push({ code, start, end:D.rows.length });
+    if (hay) for (let i = start; i < D.rows.length; i++) { const r = D.rows[i]; hay.push(`${r[1]} ${D.gu[r[2]]} ${D.cat[r[3]]} ${r[7]} ${r[8]}`.toLowerCase()); }
+    if (RC) for (let i = start; i < D.rows.length; i++) RC.push(classify(D.rows[i][1], D.cat[D.rows[i][3]]));
+    apply();
+  }).catch(() => { loaded.delete(code); });
+  loaded.set(code, pr);
+  return pr;
+}
+function ensureView(){
+  if (!NAT || !M.kind || M.zoom() < Z_NAT) return;
+  const b = M.bounds();
+  for (const x of NAT.sido) { const [s, w, n, e] = x.bbox; if (x.n && s < b.n && n > b.s && w < b.e && e > b.w) loadSido(x.code); }
+}
+// 시·도 요약 숫자: 불러온 곳은 실제 필터 결과, 아직이면 미리 센 업력별 수
+function sidoCounts(){
+  const out = {}; if (!NAT) return out;
+  const plain = !st.gu && !st.mc && !st.q && !st.cat;
+  for (const x of NAT.sido) out[x.code] = plain ? (x.ages[st.age] ?? 0) : null;
+  for (const rg of ranges) { let n = 0; for (const i of filtered) if (i >= rg.start && i < rg.end) n++; out[rg.code] = n; }
+  if (out['11'] != null) out['11'] += herVisible().length;
+  return out;
+}
+
 /* ===== 시작 ===== */
 let idleT;
-function idle(){ frame(); clearTimeout(idleT); idleT = setTimeout(() => { if (tab === 'near' && !sel && !st.q) { shown = 40; renderSheet(); } }, 120); }
+function idle(){ ensureView(); frame(); clearTimeout(idleT); idleT = setTimeout(() => { if (tab === 'near' && !sel && !st.q) { shown = 40; renderSheet(); } }, 120); }
 function afterMap(){ apply(); }
 (async () => {
   setSnap('peek', false);
   try { const r = await fetch('heritage.json'); if (r.ok) { HER = await r.json(); herIds = new Set(HER.map(x => x.id).filter(Boolean)); HC = HER.map(h => classify(`${h.n} ${h.m}`, '한식')); } } catch (e) {}
-  let d = null;
-  try { const r = await fetch('data.json'); if (r.ok) d = await r.json(); } catch (e) {}
-  if (!d) try { d = await IDB.get('data'); } catch (e) {}
-  if (d && d.rows) useData(d);
+  D = { gu:[], cat:[], rows:[], meta:{} };
+  try { const r = await fetch('data/index.json'); if (r.ok) { NAT = await r.json(); D.meta = { source:NAT.source, asOf:NAT.asOf }; } } catch (e) {}
+  if (NAT) $('gu').innerHTML = '<option value="">전국</option>' + NAT.sido.filter(x => x.n).map(x => `<optgroup label="${esc(x.name)}">${x.gu.map(g => `<option value="${esc(g)}">${esc(x.code === '11' ? '서울 ' + g : g)}</option>`).join('')}</optgroup>`).join('');
+  const first = loadSido('11');
   await initMap();
-  if (!d) $('count').innerHTML = '<h2>식당 데이터가 없어요</h2><small>ⓘ 선정 기준에서 CSV를 불러오세요</small>';
+  await first; ensureView();
 })();
 addEventListener('resize', () => { M.resize?.(); setSnap(snap, false); frame(); });
 }
