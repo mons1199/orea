@@ -149,6 +149,15 @@ svg{flex:none}
 .dacts .btn{border-radius:12px;min-height:46px;font-size:14.5px}
 .dacts .btn.rt{flex:1;gap:6px;padding:0 8px;font-size:14px;white-space:nowrap}
 .btn.nvr{background:#03C75A;color:#fff;border-color:transparent}
+.grad{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;padding:14px;border-radius:16px;background:#F1F0EC}
+.grad svg{flex:none;margin-top:2px}.grad b{font-size:14.5px}.grad p{margin:4px 0 6px;font-size:13.5px;line-height:1.55;color:#4A4F56}
+.grad .gl{display:flex;gap:14px;flex-wrap:wrap}.grad a{font-size:13px;font-weight:600;color:#16181B;text-decoration:none}
+.dhead>div{position:relative}.rk{position:relative}
+.capx{position:absolute;pointer-events:none;line-height:0}
+.dhead .capx{top:-14px;right:-12px;transform:rotate(16deg)}.dhead .capx svg{width:46px;height:38px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.rk .capx{top:-9px;right:-9px;transform:rotate(16deg)}.rk .capx svg{width:28px;height:23px}
+.ph.cl,.rk.cl svg:not(.capx svg){filter:grayscale(1);opacity:.75}
+.row .grd{color:#6B7078;font-weight:600}
 .btn.kk{background:#FEE500;color:#191919;border-color:transparent}
 .btn.bl{background:#fff}
 .btn.nvm{background:#03C75A;border-color:transparent}
@@ -389,7 +398,7 @@ const persist = () => { try { localStorage.setItem('orae.saved', JSON.stringify(
 function ent(ref){
   if (ref.h != null) {
     const h = HER[ref.h], yrs = h.y ? YEAR - h.y : 0;
-    return { ref, name:h.n, gu:h.g, menu:h.m || '음식점', yrs, since: h.y ? `${h.y}년 개업` : '개업연도 미공개', yearLabel: h.y || '30+', off:true, badges:h.t, story:h.s, src:h.src, yn:h.yn, lic:h.lic, dn:h.dn, lat:h.lat, lng:h.lng, addr:h.addr, key:'H:' + h.n };
+    return { ref, name:h.n, gu:h.g, menu:h.m || '음식점', yrs, since: h.y ? `${h.y}년 개업` : '개업연도 미공개', yearLabel: h.y || '30+', off:true, closed:!!h.cl, cl:h.cl, badges:h.t, story:h.s, src:h.src, yn:h.yn, lic:h.lic, dn:h.dn, lat:h.lat, lng:h.lng, addr:h.addr, key:'H:' + h.n };
   }
   const r = D.rows[ref.i], yrs = yrsOf(r[4]), dg = String(r[9] || '').replace(/\D/g, '');
   const tel = dg.length < 8 ? '' : dg.startsWith('02') ? `02-${dg.slice(2,-4)}-${dg.slice(-4)}` : `${dg.slice(0,3)}-${dg.slice(3,-4)}-${dg.slice(-4)}`;
@@ -569,20 +578,21 @@ function drawDots(){
     c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x, ty + h / 2 + .5);
     return [tx, ty, w, h];
   };
-  const drawIcon = (x, y, k, isH, on) => {
+  const drawIcon = (x, y, k, isH, on, cl) => {
     const s = on ? S + 8 : isH ? S + 4 : S, im = ICON[k];
     if (on) { c.beginPath(); c.ellipse(x, y + s * .42, s * .42, s * .13, 0, 0, 6.2832); c.fillStyle = 'rgba(119,141,122,.35)'; c.fill(); }
     if (SKIN === 'c') {
       const t = s + 10;
       c.save(); c.shadowColor = 'rgba(0,0,0,.20)'; c.shadowBlur = 8; c.shadowOffsetY = 3; rr(c, x - t / 2, y - t / 2, t, t, 11); c.fillStyle = '#fff'; c.fill(); c.restore();
       if (on || isH) { rr(c, x - t / 2 + 1, y - t / 2 + 1, t - 2, t - 2, 10); c.lineWidth = 2; c.strokeStyle = on ? '#16181B' : '#C9A86A'; c.stroke(); }
-      if (im && im.complete) c.drawImage(im, x - s * .4, y - s * .4, s * .8, s * .8);
+      if (im && im.complete) { if (cl) c.globalAlpha = .55; c.drawImage(im, x - s * .4, y - s * .4, s * .8, s * .8); c.globalAlpha = 1; }
+      if (cl && CAP_IMG.complete && CAP_IMG.naturalWidth) { c.save(); c.translate(x + t * .36, y - t * .42); c.rotate(.28); c.drawImage(CAP_IMG, -t * .32, -t * .26, t * .64, t * .52); c.restore(); }
       return t;
     }
     if (im && im.complete) { c.save(); c.shadowColor = SKIN ? 'rgba(0,0,0,.22)' : 'rgba(0,0,0,.28)'; c.shadowBlur = 5; c.shadowOffsetY = 2; c.drawImage(im, x - s / 2, y - s / 2, s, s); c.restore(); }
     return s;
   };
-  const drawLabel = (x, y, s, isH, on, yrsTxt, name, force) => {
+  const drawLabel = (x, y, s, isH, on, yrsTxt, name, force, cl) => {
     c.font = isH ? '600 12px "Noto Serif KR", Georgia, serif' : '600 11.5px "IBM Plex Sans KR", system-ui, sans-serif';
     const w = Math.ceil(c.measureText(yrsTxt).width) + 12, h = 19, tx = x - w / 2, ty = y - s / 2 - 1 - h;
     if (!force && !free(tx, ty, w, h)) return;
@@ -593,7 +603,7 @@ function drawDots(){
       if (isH) { rr(c, bx + 2, by + 2, bw - 4, bh - 4, 2); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.75)'; c.stroke(); }
       c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(yrsTxt, x, by + bh / 2 + .5);
     } else if (SKIN === 'c') {
-      const ag = parseInt(yrsTxt) || 30; pill(x, y - s / 2 - 2, yrsTxt + '년', on ? '#16181B' : BAND(ag), '#fff', false);
+      const ag = parseInt(yrsTxt) || 30; pill(x - (cl ? 6 : 0), y - s / 2 - 2, cl ? '졸업' : yrsTxt + '년', on ? '#16181B' : cl ? '#8A8F96' : BAND(ag), '#fff', false);
     } else if (SKIN === 'a') {
       pill(x, y - s / 2 - 1, yrsTxt, on ? '#16181B' : '#fff', on ? '#fff' : '#16181B', false);
       if (!on) { const w2 = Math.ceil(c.measureText(yrsTxt).width) + 12; rr(c, x - w2 / 2 + .5, y - s / 2 - 1 - 19 + .5, w2 - 1, 18, 9); c.lineWidth = 1; c.strokeStyle = isH ? '#16181B' : '#D8D8D4'; c.stroke(); }
@@ -603,19 +613,19 @@ function drawDots(){
       if (force || free(lx, y - 8, nw, 16)) { boxes.push([lx, y - 8, nw, 16]); c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,.95)'; c.strokeText(name, lx, y); c.fillStyle = '#16181B'; c.fillText(name, lx, y); }
     }
   };
-  const drawOne = (x, y, k, isH, on, yrsTxt, name) => { const sz = drawIcon(x, y, k, isH, on); drawLabel(x, y, sz, isH, on, yrsTxt, name, true); };
+  const drawOne = (x, y, k, isH, on, yrsTxt, name, cl) => { const sz = drawIcon(x, y, k, isH, on, cl); drawLabel(x, y, sz, isH, on, yrsTxt, name, true, cl); };
   const items = singles.map(p => { const pr = p.f.properties, isH = pr.h != null;
-    return { p, isH, on:isSel(p), k:isH ? HC[pr.h] : RC[pr.i], age:isH ? (HER[pr.h].y ? YEAR - HER[pr.h].y : 30) : yrsOf(D.rows[pr.i][4]), unk:isH && !HER[pr.h].y, name:isH ? HER[pr.h].n : D.rows[pr.i][1], ref:isH ? { h:pr.h } : { i:pr.i } }; });
+    return { p, isH, on:isSel(p), k:isH ? HC[pr.h] : RC[pr.i], age:isH ? (HER[pr.h].y ? YEAR - HER[pr.h].y : 30) : yrsOf(D.rows[pr.i][4]), unk:isH && !HER[pr.h].y, cl:isH && !!HER[pr.h].cl, name:isH ? HER[pr.h].n : D.rows[pr.i][1], ref:isH ? { h:pr.h } : { i:pr.i } }; });
   // 아이콘: 젊은 집 먼저 그리고 오래된 집·공식 노포·선택한 곳이 위로
   items.sort((a, b) => (a.on - b.on) || (a.isH - b.isH) || (a.age - b.age));
-  for (const it of items) { it.s = drawIcon(it.p.x, it.p.y, it.k, it.isH, it.on); screenPts.push({ x:it.p.x, y:it.p.y - 6, r:S / 2 + 10, ref:it.ref }); }
+  for (const it of items) { it.s = drawIcon(it.p.x, it.p.y, it.k, it.isH, it.on, it.cl); screenPts.push({ x:it.p.x, y:it.p.y - 6, r:S / 2 + 10, ref:it.ref }); }
   // 업력 숫자: 선택·공식·오래된 집부터 자리를 잡고, 겹치면 생략
-  for (const it of items.slice().reverse()) drawLabel(it.p.x, it.p.y, it.s, it.isH, it.on, it.unk ? '30+' : String(it.age), it.name, it.on);
+  for (const it of items.slice().reverse()) drawLabel(it.p.x, it.p.y, it.s, it.isH, it.on, it.unk ? '30+' : String(it.age), it.name, it.on, it.cl);
   // 선택한 곳이 묶음 안에 있어도 항상 보이게
   if (sel && !singles.some(isSel)) {
     const E = ent(sel);
     if (E.lat) { const x = (mx(E.lng / 1e5) - x0) * sx, y = (my(E.lat / 1e5) - y0) * sy;
-      drawOne(x, y, E.off ? HC[sel.h] : RC[sel.i], E.off, true, E.yrs ? String(E.yrs) : '30+', E.name); }
+      drawOne(x, y, E.off ? HC[sel.h] : RC[sel.i], E.off, true, E.yrs ? String(E.yrs) : '30+', E.name, E.closed); }
   }
 }
 function tapAt(lat, lng){
@@ -797,7 +807,7 @@ function sortRefs(refs){
   return refs;
 }
 const mkOf = E => E.off ? HC[E.ref.h] : RC[E.ref.i];
-const rowHTML = E => `<li class="row" data-ref='${JSON.stringify(E.ref)}' tabindex="0" style="--bc:${BAND(E.yrs || 30)}">${SKIN ? `<span class="rk">${iconSVG(mkOf(E), 28)}</span>` : ''}<div class="tx"><h3>${esc(E.name)}</h3><p>${esc(E.menu)} · ${esc(E.gu)}${E.off ? ` · <span class="bd">${esc(E.badges[0])}</span>` : ''}${E.lat ? '' : ' · 위치 확인 필요'}</p></div><div class="r"><b>${E.yrs ? E.yrs + '년' : '30년+'}</b><small>${E.off ? (E.yrs ? 'since ' + E.yearLabel : '오래가게') : E.yearLabel + ' 인허가'}</small></div></li>`;
+const rowHTML = E => `<li class="row" data-ref='${JSON.stringify(E.ref)}' tabindex="0" style="--bc:${E.closed ? '#8A8F96' : BAND(E.yrs || 30)}">${SKIN ? `<span class="rk${E.closed ? ' cl' : ''}">${iconSVG(mkOf(E), 28)}${E.closed ? `<span class="capx">${CAP_SVG}</span>` : ''}</span>` : ''}<div class="tx"><h3>${esc(E.name)}</h3><p>${esc(E.menu)} · ${esc(E.gu)}${E.off ? ` · <span class="bd">${esc(E.badges[0])}</span>` : ''}${E.closed ? ' · <span class="grd">졸업</span>' : ''}${E.lat ? '' : ' · 위치 확인 필요'}</p></div><div class="r"><b>${E.yrs ? E.yrs + '년' : '30년+'}</b><small>${E.closed ? '졸업한 노포' : E.off ? (E.yrs ? 'since ' + E.yearLabel : '오래가게') : E.yearLabel + ' 인허가'}</small></div></li>`;
 function renderSheet(){
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', t.dataset.t === tab && !sel);
   $('savedN').textContent = saved.size ? saved.size : '';
@@ -864,6 +874,8 @@ function photoFor(E){
 const LL = E => [E.lat / 1e5, E.lng / 1e5];
 const merc = E => { const [la, ln] = LL(E); return [ln * 20037508.34 / 180, Math.log(Math.tan((90 + la) * Math.PI / 360)) * 20037508.34 / Math.PI]; };
 // 이름 + 구로만 검색하고(괄호 주소는 네이버가 못 찾음) 지도 중심을 가게 좌표로 맞춘다
+const CAP_SVG = '<svg viewBox="0 0 32 26" width="32" height="26" aria-hidden="true"><path d="M7 12v6c0 2.2 4 4 9 4s9-1.8 9-4v-6l-9 4z" fill="#16181B"/><path d="M16 2 1 9l15 7 15-7z" fill="#16181B" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M26 10v8" stroke="#E2B53B" stroke-width="1.8"/><circle cx="26" cy="19.5" r="2" fill="#E2B53B"/></svg>';
+const CAP_IMG = new Image(); CAP_IMG.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(CAP_SVG.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
 const NVR_I = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#fff"/><path d="M7 6.5h3.4l3.4 5.2V6.5H17v11h-3.4l-3.4-5.2v5.2H7z" fill="#03C75A"/></svg>';
 const KK_I = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 22s7-6.4 7-12.2A7 7 0 0 0 5 9.8C5 15.6 12 22 12 22z" fill="#3C1E1E"/><circle cx="12" cy="9.8" r="2.6" fill="#FEE500"/></svg>';
 const BL_I = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="1" y="3" width="22" height="16" rx="5" fill="#03C75A"/><path d="M9 19l3 3 3-3z" fill="#03C75A"/><text x="12" y="15.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="9" fill="#fff">blog</text></svg>';
@@ -898,14 +910,15 @@ function renderDetail(){
   const nb = nearby(E, 4);
   body.innerHTML = `<div class="dt">
     <button class="dx" id="dBack" aria-label="닫기">${ic('x', 18)}</button>
-    <div class="dhead">${SKIN === 'b' ? `<span class="dst">${E.yrs || '30+'}<small>년</small></span>` : ''}<div${SKIN === 'b' ? ' hidden' : ''}><div class="ph${GOOGLE_KEY && E.lat ? ' load' : ''}" id="ph">${thumb(E)}</div><div class="phc" id="phc"></div></div><div class="tx">
-    <span class="kick">${E.off ? (E.yrs ? `SINCE ${E.yearLabel}` : '서울시 오래가게') : `인허가 ${E.yearLabel}`} · ${esc(E.gu)}</span>
+    <div class="dhead">${SKIN === 'b' ? `<span class="dst">${E.yrs || '30+'}<small>년</small></span>` : ''}<div${SKIN === 'b' ? ' hidden' : ''}><div class="ph${GOOGLE_KEY && E.lat ? ' load' : ''}${E.closed ? ' cl' : ''}" id="ph">${thumb(E)}</div>${E.closed ? `<span class="capx">${CAP_SVG}</span>` : ''}<div class="phc" id="phc"></div></div><div class="tx">
+    <span class="kick">${E.off ? (E.yrs ? `SINCE ${E.yearLabel}` : '서울시 오래가게') : `인허가 ${E.yearLabel}`}${E.closed ? ' · 졸업' : ''} · ${esc(E.gu)}</span>
     <h1>${esc(E.name)}</h1>
-    <p class="sub">${esc(E.menu)}${E.off ? ` · ${esc(E.badges[0])}` : ''} · ${E.yrs ? E.yrs + '년째' : '30년 이상'}</p></div></div>
+    <p class="sub">${esc(E.menu)}${E.off ? ` · ${esc(E.badges[0])}` : ''} · ${E.closed ? (E.yrs ? `${E.yrs}년의 영업을 마침` : '영업을 마침') : E.yrs ? E.yrs + '년째' : '30년 이상'}</p></div></div>
+    ${E.closed ? `<div class="grad">${CAP_SVG}<div><b>졸업한 노포예요 · 지금은 영업하지 않아요</b><p>${esc(E.cl.note || '문을 닫았습니다')}. 현재는 운영하지 않아요. 문은 닫았지만 이 집이 지나온 시간을 기억하려고 지도에 남겨 둡니다.</p><span class="gl">${[].concat(E.cl.src || []).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)} ›</a>`).join('')}</span></div></div>` : ''}
     ${E.story ? `<p class="lead">${esc(E.story.split('. ')[0].replace(/\.?$/, '.'))}</p>` : ''}
     <div class="dacts">
-      <button class="btn rt nvr" id="dRoute" aria-label="네이버 지도로 길찾기">${NVR_I}길찾기</button>
-      <a class="btn rt kk" href="${kakaoRoute(E)}" target="_blank" rel="noopener noreferrer" aria-label="카카오맵으로 길찾기">${KK_I}길찾기</a>
+      ${E.closed ? '' : `<button class="btn rt nvr" id="dRoute" aria-label="네이버 지도로 길찾기">${NVR_I}길찾기</button>
+      <a class="btn rt kk" href="${kakaoRoute(E)}" target="_blank" rel="noopener noreferrer" aria-label="카카오맵으로 길찾기">${KK_I}길찾기</a>`}
       <a class="btn sq bl" href="https://m.search.naver.com/search.naver?ssc=tab.m_blog.all&query=${enc(q)}" target="_blank" rel="noopener noreferrer" aria-label="네이버 블로그 후기" title="네이버 블로그">${BL_I}</a>
       <a class="btn sq nvm" href="${nvURL(E)}" target="_blank" rel="noopener noreferrer" aria-label="네이버 지도에서 보기" title="네이버 지도">${NV_I}</a>
       <button class="btn sq" id="dSave" aria-pressed="${saved.has(E.key)}" aria-label="${saved.has(E.key) ? '저장됨' : '저장'}">${ic('heart', 18)}</button>
@@ -940,7 +953,7 @@ function renderDetail(){
     img.src = p.url;
   });
   $('ph').onclick = () => window.open(nvURL(E), '_blank', 'noopener');
-  $('dRoute').onclick = () => openRoute(E);
+  if ($('dRoute')) $('dRoute').onclick = () => openRoute(E);
   $('ph').title = '네이버 플레이스에서 사진 보기';
   $('dBack').onclick = () => { sel = null; frame(); renderSheet(); };
   $('dSave').onclick = () => { saved.has(E.key) ? saved.delete(E.key) : saved.add(E.key); persist(); toast(saved.has(E.key) ? '저장했어요' : '저장을 뺐어요'); renderSheet(); };
