@@ -206,6 +206,16 @@ svg{flex:none}
 .file{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-radius:999px;background:var(--primary);color:var(--onprimary);font-weight:600;cursor:pointer;position:relative}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 .prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:12px}.prog i{display:block;height:100%;width:0;background:var(--accent)}
+.inst{position:fixed;left:14px;bottom:calc(104px + 14px + env(safe-area-inset-bottom));z-index:1400;display:flex;align-items:center;background:#16181B;color:#fff;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:instIn .35s cubic-bezier(.2,.8,.2,1)}
+.inst[hidden]{display:none}
+.inst button{background:none;border:0;color:inherit;font:600 14px/1 "IBM Plex Sans KR",sans-serif;cursor:pointer}
+.inst .ib1{display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 16px}
+.inst .ib2{width:40px;height:46px;font-size:13px;opacity:.6}
+@keyframes instIn{from{transform:translateY(14px);opacity:0}}
+.instHelp{position:fixed;left:14px;right:14px;bottom:calc(104px + 14px + env(safe-area-inset-bottom));z-index:3100;max-width:380px;background:#fff;border-radius:20px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.25)}
+.instHelp p{margin:8px 0 14px;font-size:14.5px;line-height:1.6;color:#3A3F46}
+.instHelp button{width:100%;height:44px;border:0;border-radius:12px;background:#16181B;color:#fff;font:600 14.5px "IBM Plex Sans KR",sans-serif}
+@media (min-width:900px){.inst,.instHelp{bottom:24px}}
 .toast{position:fixed;left:50%;top:calc(120px + env(safe-area-inset-top));translate:-50% 0;z-index:3000;background:var(--primary);color:var(--onprimary);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
 
@@ -345,6 +355,8 @@ svg{flex:none}
 </section>
 <section class="modal" id="about" aria-label="선정 기준"></section>
 <div class="toast" id="toast" role="status"></div>
+<div class="inst" id="inst" hidden><button class="ib1" id="instGo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>홈 화면에 추가</button><button class="ib2" id="instX" aria-label="닫기">✕</button></div>
+<div class="instHelp" id="instHelp" hidden role="dialog" aria-label="홈 화면에 추가하는 방법"><b>홈 화면에 추가하기</b><p id="instTxt"></p><button id="instOk">알겠어요</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/supercluster@8.0.1/dist/supercluster.min.js"></script>
@@ -1100,6 +1112,29 @@ function sidoCounts(){
   if (out['11'] != null) out['11'] += herVisible().length;
   return out;
 }
+
+/* ===== 홈 화면에 추가 버블 ===== */
+(() => {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (standalone) return;
+  let hide = 0; try { hide = +localStorage.getItem('orae.instHide') || 0; } catch (e) {}
+  if (Date.now() < hide) return;
+  let ev = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
+  addEventListener('appinstalled', () => { $('inst').hidden = true; toast('홈 화면에 추가했어요'); });
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), sam = /SamsungBrowser/i.test(navigator.userAgent);
+  setTimeout(() => { $('inst').hidden = false; }, 1800);
+  $('instGo').onclick = async () => {
+    if (ev) { ev.prompt(); const r = await ev.userChoice.catch(() => null); ev = null; if (r && r.outcome === 'accepted') $('inst').hidden = true; return; }
+    $('instTxt').innerHTML = ios ? 'Safari 아래쪽 <b>공유 버튼</b>(네모에 화살표)을 누르고 <b>홈 화면에 추가</b>를 고르세요.'
+      : sam ? '아래쪽 <b>≡ 메뉴</b>를 누르고 <b>현재 페이지 추가 → 홈 화면</b>을 고르세요.'
+      : '브라우저 오른쪽 위 <b>⋮ 메뉴</b>를 누르고 <b>홈 화면에 추가</b>(또는 앱 설치)를 고르세요.';
+    $('instHelp').hidden = false;
+  };
+  $('instOk').onclick = () => { $('instHelp').hidden = true; };
+  $('instX').onclick = () => { $('inst').hidden = true; try { localStorage.setItem('orae.instHide', Date.now() + 7 * 864e5); } catch (e) {} };
+})();
 
 /* ===== 시작 ===== */
 let idleT;
