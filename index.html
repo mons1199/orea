@@ -271,6 +271,17 @@ svg{flex:none}
 [data-skin=c] .info li:first-child{border-top:0}
 [data-skin=c] .dt .lead{font-family:"IBM Plex Sans KR",sans-serif}
 
+/* C안: 업력 게이지를 오른쪽 세로 바로 */
+[data-skin=c] .ctrl{margin:0}
+[data-skin=c] .agebar{position:fixed;right:10px;top:calc(76px + env(safe-area-inset-top));z-index:1000;flex-direction:column;justify-content:space-between;gap:8px;width:58px;height:min(330px,44dvh);padding:12px 0 10px;border-radius:29px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+[data-skin=c] .agebar .al{display:flex;flex-direction:column;align-items:center;line-height:1.1;font-size:10.5px}
+[data-skin=c] .agebar .al b{font-size:14px;font-weight:700}
+[data-skin=c] .agebar input{flex:1;width:28px;height:auto;writing-mode:vertical-lr;direction:rtl}
+[data-skin=c] .agebar input::-webkit-slider-runnable-track{width:6px;height:100%;border-radius:3px;background:linear-gradient(0deg,#9AA5B1,#4C9A6A 20%,#3D7BD9 40%,#7A5CD6 58%,#E08A2E 76%,#D9483B)}
+[data-skin=c] .agebar input::-webkit-slider-thumb{margin:0 0 0 -9px}
+[data-skin=c] .agebar .ac{min-width:0;text-align:center;font-size:10px;line-height:1.2;color:var(--mute)}
+@media (min-width:900px){[data-skin=c] .agebar{right:16px}}
+
 @media (min-width:900px){
   .sheet{top:0;bottom:0;left:0;right:auto;width:420px;height:auto;border-radius:0;transform:none!important;box-shadow:6px 0 30px #0d1b2a1c}
   .grab{display:none}.shead{cursor:default;padding-top:18px}
