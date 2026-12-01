@@ -324,7 +324,7 @@ const NAVER_KEY = 'xhyrryghzu'; // 네이버 클라우드 Maps 앱의 Client ID
 const GOOGLE_KEY = ''; // Google Maps Platform API 키 (Maps JavaScript API + Places API (New), 사이트 주소로 제한)
 
 const $ = id => document.getElementById(id);
-const SKIN = (new URLSearchParams(location.search).get('skin') || '').toLowerCase();
+const SKIN = (new URLSearchParams(location.search).get('skin') || 'c').toLowerCase(); // 기본: C안 말랑
 if (SKIN) document.documentElement.dataset.skin = SKIN;
 const BAND = a => a >= 60 ? '#D9483B' : a >= 50 ? '#E08A2E' : a >= 40 ? '#7A5CD6' : a >= 30 ? '#3D7BD9' : a >= 20 ? '#4C9A6A' : '#8E9AA6';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
