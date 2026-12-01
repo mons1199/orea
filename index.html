@@ -625,8 +625,10 @@ function tapAt(lat, lng){
   let best = null, bd = Infinity;
   for (const p of screenPts) { const d = Math.hypot(p.x - x, p.y - y); if (d <= p.r && d < bd) { bd = d; best = p; } }
   if (!best) return;
-  if (best.sido) { const [s, w, n, e] = best.sido.bbox; loadSido(best.sido.code); M.fit({ s, w, n, e }); return; }
-  if (best.cid != null) { const z = Math.min(index.getClusterExpansionZoom(best.cid), 18); M.view(best.lat, best.lng, z); return; }
+  // 누른 곳을 보이는 지도 한가운데로 두고 확대
+  const centerAt = (la, ln, z) => { M.view(la, ln, z); const [cx, cy] = visibleMapCenter(); M.panBy(innerWidth / 2 - cx, innerHeight / 2 - cy); };
+  if (best.sido) { const at = SIDO_AT[best.sido.code] || best.sido.c; loadSido(best.sido.code); centerAt(at[0], at[1], Z_NAT + 1); return; }
+  if (best.cid != null) { const z = Math.min(index.getClusterExpansionZoom(best.cid), 18); centerAt(best.lat, best.lng, z); return; }
   select(best.ref, false);
 }
 
