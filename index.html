@@ -84,6 +84,12 @@ svg{flex:none}
 .sheet.anim{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
 .shead{flex:none;padding:8px 24px 0;cursor:grab;user-select:none;touch-action:none}
 .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 10px}
+.rail{display:flex;gap:4px;overflow-x:auto;margin:0 -24px;padding:2px 18px 10px;scrollbar-width:none;touch-action:pan-x}
+.rail::-webkit-scrollbar{display:none}
+.mc{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;font-size:11.5px;font-weight:500;color:var(--ink);white-space:nowrap}
+.mc .mi{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:#F6F5F1;transition:background .15s}
+.mc[aria-pressed=true] .mi{background:#E4E9DF;box-shadow:inset 0 0 0 2px #778D7A}
+.mc em{position:absolute;top:-5px;right:-8px;min-width:22px;height:18px;padding:0 5px;border-radius:9px;background:#16181B;color:#fff;font:600 10px/18px "IBM Plex Sans KR";font-style:normal;text-align:center}
 .tabs{display:flex;gap:2px;align-items:flex-end;border-bottom:1px solid var(--line);margin:0 -24px;padding:0 16px}
 .tab{position:relative;height:40px;padding:0 10px;font-weight:500;font-size:14px;color:#9AA3AE;white-space:nowrap}
 .tab[aria-selected=true]{color:var(--ink);font-weight:600}
@@ -205,6 +211,7 @@ svg{flex:none}
 <section class="sheet" id="sheet" aria-label="식당">
   <div class="shead" id="shead">
     <div class="grab"></div>
+    <div class="rail" id="rail" aria-label="메뉴 종류"></div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-t="near" aria-selected="true">지도 속</button>
       <button class="tab" role="tab" data-t="heritage" aria-selected="false">공식 노포</button>
@@ -268,7 +275,7 @@ function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'
 
 /* ===== 상태 ===== */
 let D = null, HER = [], herIds = new Set(), filtered = [], sel = null, tab = 'near', shown = 40;
-const st = { age: 10, gu: '', cat: '', q: '', sort: 'old' };
+const st = { age: 10, gu: '', cat: '', q: '', sort: 'old', mc: '' };
 let saved = new Set();
 try { saved = new Set(JSON.parse(localStorage.getItem('orae.saved') || '[]')); } catch (e) {}
 try { const a = +localStorage.getItem('orae.age'); if (AGES.includes(a)) st.age = a; } catch (e) {}
@@ -362,12 +369,12 @@ const my = lat => { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.l
 let index = null, screenPts = [];
 const idxCache = new Map();
 function buildIndex(){
-  const key = `${st.age}|${st.gu}|${st.cat}|${st.q}|${tab}`;
+  const key = `${st.age}|${st.gu}|${st.cat}|${st.q}|${tab}|${st.mc}`;
   if (idxCache.has(key)) { index = idxCache.get(key); return; }
   const feats = [];
   if (tab !== 'heritage') for (const i of filtered) { const r = D.rows[i]; if (r[5]) feats.push({ type:'Feature', properties:{ i }, geometry:{ type:'Point', coordinates:[r[6]/1e5, r[5]/1e5] } }); }
   for (const k of herVisible()) { const h = HER[k]; if (h.lat) feats.push({ type:'Feature', properties:{ h:k }, geometry:{ type:'Point', coordinates:[h.lng/1e5, h.lat/1e5] } }); }
-  index = new Supercluster({ radius:90, maxZoom:17, minPoints:2 }).load(feats);
+  index = new Supercluster({ radius:80, maxZoom:16, minPoints:2 }).load(feats);
   if (idxCache.size > 30) idxCache.clear();
   idxCache.set(key, index);
 }
@@ -407,6 +414,37 @@ function drawDots(){
   const singles = P.filter(p => !p.f.properties.cluster);
   const isSel = p => sel && sameRef(p.f.properties, sel);
   singles.sort((a, b) => (isSel(a) - isSel(b)) || ((a.f.properties.h != null) - (b.f.properties.h != null)));
+  const zz = M.zoom();
+  if (zz >= 16.5) {
+    const boxes = [];
+    const free = (x, y, w, h) => { for (const q of boxes) if (x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] && y + h > q[1]) return false; return true; };
+    for (const p of singles) { const r = p.f.properties.h != null ? 15 : 13; boxes.push([p.x - r, p.y - r, r * 2, r * 2]); }
+    const order = singles.slice().sort((a, b) => (isSel(b) - isSel(a)) || ((b.f.properties.h != null) - (a.f.properties.h != null)));
+    for (const p of singles) {
+      const pr = p.f.properties, on = isSel(p), isH = pr.h != null, r = on ? 18 : isH ? 15 : 13;
+      const k = isH ? HC[pr.h] : RC[pr.i];
+      c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 6; c.shadowOffsetY = 2;
+      c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fillStyle = '#FFFFFF'; c.fill(); c.restore();
+      if (isH || on) { c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.lineWidth = on ? 3 : 2; c.strokeStyle = on ? '#778D7A' : '#0D1B2A'; c.stroke(); }
+      const im = ICON[k]; if (im && im.complete) { const s = r * 1.35; c.drawImage(im, p.x - s / 2, p.y - s / 2, s, s); }
+      screenPts.push({ x:p.x, y:p.y, r:r + 6, ref: isH ? { h:pr.h } : { i:pr.i } });
+    }
+    c.textAlign = 'left'; c.textBaseline = 'middle';
+    for (const p of order) {
+      const pr = p.f.properties, isH = pr.h != null, on = isSel(p), r = on ? 18 : isH ? 15 : 13;
+      const name = isH ? HER[pr.h].n : D.rows[pr.i][1];
+      const yrs = isH ? (HER[pr.h].y ? (YEAR - HER[pr.h].y) + '년' : '30년+') : yrsOf(D.rows[pr.i][4]) + '년';
+      c.font = '600 12.5px "IBM Plex Sans KR", system-ui, sans-serif'; const w1 = c.measureText(name).width;
+      c.font = '500 11.5px "IBM Plex Sans KR", system-ui, sans-serif'; const w2 = c.measureText(yrs).width;
+      const lx = p.x + r + 5, w = w1 + w2 + 6, ly = p.y - 8;
+      if (!on && !free(lx, ly, w, 16)) continue;
+      boxes.push([lx, ly, w, 16]);
+      c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,.95)';
+      c.font = '600 12.5px "IBM Plex Sans KR", system-ui, sans-serif'; c.strokeText(name, lx, p.y); c.fillStyle = '#16181B'; c.fillText(name, lx, p.y);
+      c.font = '500 11.5px "IBM Plex Sans KR", system-ui, sans-serif'; c.strokeText(yrs, lx + w1 + 6, p.y); c.fillStyle = isH ? '#0D1B2A' : '#5F7663'; c.fillText(yrs, lx + w1 + 6, p.y);
+    }
+    return;
+  }
   for (const p of singles) {
     const pr = p.f.properties, on = isSel(p);
     c.beginPath(); c.arc(p.x, p.y, 4, 0, 6.2832); c.fillStyle = '#0D1B2A'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#FFFEFA'; c.stroke();
@@ -433,29 +471,90 @@ function tapAt(lat, lng){
   select(best.ref, false);
 }
 
+/* ===== 메뉴 픽토그램 ===== */
+const BOWL = soup => `<path d="M3 11.5h18a9 9 0 0 1-18 0z" fill="#36465C"/><ellipse cx="12" cy="11.5" rx="9" ry="1.8" fill="${soup}"/><rect x="8.5" y="19.6" width="7" height="1.6" rx=".8" fill="#36465C"/>`;
+const STICKS = '<path d="M14 2.8l5 8.2M16.8 2.3l3.6 8.6" stroke="#A8743F" stroke-width="1.3" stroke-linecap="round"/>';
+const MC = [
+  ['soup','국밥·탕', BOWL('#F3E9D6') + '<path d="M8 7.4c0-1.2 1-1.6 1-2.8M12 7.4c0-1.2 1-1.6 1-2.8M16 7.4c0-1.2 1-1.6 1-2.8" stroke="#AEB8C4" stroke-width="1.4" fill="none" stroke-linecap="round"/>'],
+  ['noodle','면·냉면', BOWL('#E9DDBF') + '<path d="M6.5 11.3c1-.9 2 .9 3 0s2 .9 3 0 2 .9 3 0 2 .9 2.5 0" stroke="#C9A35E" stroke-width="1.1" fill="none"/>' + STICKS],
+  ['meat','고기·구이', '<path d="M4.6 9.4c2-4.3 9.6-5.3 13.6-2.1s2 9.6-3.2 10.6S2.6 14.6 4.6 9.4z" fill="#C24A3B"/><path d="M7.8 10.2c2.1-2 6-2.5 8.2-1.1" stroke="#F5D6CC" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="15.6" cy="13.2" r="1.7" fill="#F5D6CC"/>'],
+  ['chicken','치킨', '<ellipse cx="14.2" cy="9.4" rx="5.6" ry="4.7" transform="rotate(-40 14.2 9.4)" fill="#D98A3D"/><path d="M10.6 13.4 6.2 17.8" stroke="#F3E9D6" stroke-width="2.3" stroke-linecap="round"/><circle cx="5.3" cy="18.4" r="1.6" fill="#F3E9D6"/><circle cx="6.8" cy="19.8" r="1.4" fill="#F3E9D6"/>'],
+  ['chinese','중식', '<path d="M3.5 15c0-4.5 3.8-8 8.5-8s8.5 3.5 8.5 8c0 1.2-.9 2-2 2h-13c-1.1 0-2-.8-2-2z" fill="#F7EFDE" stroke="#D6C29E" stroke-width=".9"/><path d="M7.2 9.6l1 2M10.2 8.3l.6 2.3M13.8 8.3l-.6 2.3M16.8 9.6l-1 2" stroke="#D6C29E" stroke-width="1" stroke-linecap="round"/><rect x="3" y="17.6" width="18" height="2.3" rx="1.15" fill="#C24A3B"/>'],
+  ['japanese','일식', '<rect x="4" y="11" width="16" height="7.2" rx="3.6" fill="#FFFFFF" stroke="#DED8CC" stroke-width=".8"/><path d="M4.4 11.6c0-2.6 2-4.2 4.2-4.2h6.8c2.2 0 4.2 1.6 4.2 4.2z" fill="#F08A5D"/><path d="M8.2 8.2l1.4 3.2M12 7.8l1.4 3.6M15.8 8.2l1 3.2" stroke="#FFD3BD" stroke-width="1"/>'],
+  ['fish','회·해산물', '<path d="M2.8 12c3-4.6 9.2-5.6 13.2-2l4.2-3.2v10.4L16 14c-4 3.6-10.2 2.6-13.2-2z" fill="#6F9CBA"/><circle cx="7.4" cy="11.3" r="1.1" fill="#0D1B2A"/><path d="M10.5 9.2c.8 1.6.8 3.6 0 5.2" stroke="#A9C6DA" stroke-width="1" fill="none"/>'],
+  ['bunsik','분식', '<path d="M4.6 19.4 19.4 4.6" stroke="#B9935A" stroke-width="1.3" stroke-linecap="round"/><rect x="5.6" y="12.6" width="7.4" height="3.8" rx="1.9" transform="rotate(-45 9.3 14.5)" fill="#D9452F"/><rect x="10.6" y="7.6" width="7.4" height="3.8" rx="1.9" transform="rotate(-45 14.3 9.5)" fill="#E5583E"/>'],
+  ['jeon','전·빈대떡', '<circle cx="12" cy="12.4" r="8.6" fill="#E8B54D" stroke="#C88E2B" stroke-width="1"/><path d="M8 10.4h3.2M13 14h3.6M8.8 15.6h2.2M14.4 9.6h2" stroke="#6E9B4D" stroke-width="1.6" stroke-linecap="round"/>'],
+  ['western','양식', '<circle cx="12" cy="12" r="7" fill="#FFFFFF" stroke="#D6D1C6" stroke-width="1"/><circle cx="12" cy="12" r="4.2" fill="#F1ECE2"/><path d="M3 4.5v5.5M1.8 4.5v3.6c0 1 .5 1.6 1.2 1.6s1.2-.6 1.2-1.6V4.5M3 10v9.8" stroke="#5E646C" stroke-width="1.1" stroke-linecap="round" fill="none"/><path d="M21.2 4.5c-1.3 0-2.1 2.1-2.1 4.7V12h2.1v7.8" stroke="#5E646C" stroke-width="1.1" stroke-linecap="round" fill="none"/>'],
+  ['cafe','카페', '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z" fill="#FFFFFF" stroke="#C9B79A" stroke-width="1"/><path d="M16 10.5h1.5a2.3 2.3 0 0 1 0 4.6H16" stroke="#C9B79A" stroke-width="1.2" fill="none"/><ellipse cx="10.5" cy="9.4" rx="5" ry="1.2" fill="#7A4E2D"/><path d="M8.2 6.2c0-1 .8-1.3.8-2.3M11.6 6.2c0-1 .8-1.3.8-2.3" stroke="#AEB8C4" stroke-width="1.2" fill="none" stroke-linecap="round"/>'],
+  ['pub','술집', '<rect x="5" y="7.2" width="10" height="12.8" rx="1.6" fill="#F2B33D"/><path d="M5 8.6c0-2.6 2-3.6 3.5-3 .8-1.6 3.5-1.6 4.3 0 1.6-.3 2.2 1 2.2 3z" fill="#FFFFFF"/><path d="M15 10h1.8a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H15" stroke="#E0A02B" stroke-width="1.6" fill="none"/><path d="M8.5 11v6M11.5 11v6" stroke="#F8D27A" stroke-width="1.1" stroke-linecap="round"/>'],
+  ['rice','한식', BOWL('#FFFFFF') + '<path d="M5.6 11.4a6.4 4.6 0 0 1 12.8 0z" fill="#FFFFFF" stroke="#E2DCCF" stroke-width=".6"/>' + STICKS],
+  ['etc','기타', '<path d="M7.5 3v5.2a2.2 2.2 0 0 0 2.2 2.2V21M6 3v4M9 3v4" stroke="#5E646C" stroke-width="1.3" stroke-linecap="round" fill="none"/><ellipse cx="16.5" cy="7" rx="2.7" ry="4" fill="#5E646C"/><path d="M16.5 11v10" stroke="#5E646C" stroke-width="1.4" stroke-linecap="round"/>']
+];
+const MCN = Object.fromEntries(MC.map(m => [m[0], m[1]]));
+const iconSVG = (k, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true">${(MC.find(m => m[0] === k) || MC[MC.length - 1])[2]}</svg>`;
+const ICON = {};
+for (const [k, , body] of MC) { const im = new Image(); im.onload = () => frame(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96">${body}</svg>`); ICON[k] = im; }
+function classify(name, cat){
+  const n = String(name || ''), c = String(cat || '');
+  if (/짬뽕|짜장|반점|중화|만두|딤섬|훠궈|마라/.test(n)) return 'chinese';
+  if (/냉면|면옥|국수|칼국수|막국수|우동|라멘|소바|메밀|쌀국수|파스타/.test(n)) return /파스타/.test(n) ? 'western' : 'noodle';
+  if (/국밥|설렁|설농|곰탕|해장|감자탕|감자국|순대국|추어|추탕|삼계|육개장|찌개|탕$|탕\s|국$|북어/.test(n)) return 'soup';
+  if (/치킨|통닭/.test(n)) return 'chicken';
+  if (/갈비|고기|구이|숯불|삼겹|족발|보쌈|불고기|곱창|막창|한우|정육|돼지|등심|소금구이|불백/.test(n)) return 'meat';
+  if (/횟집|수산|횟|아구|아귀|낙지|생선|해물|조개|장어|대구|회센터/.test(n)) return 'fish';
+  if (/떡볶이|분식|김밥|순대/.test(n)) return 'bunsik';
+  if (/빈대떡|전집|파전|부침|녹두|전$/.test(n)) return 'jeon';
+  if (/스시|초밥|돈까스|돈카츠|이자카야|오마카세/.test(n)) return 'japanese';
+  if (/카페|커피|다방|찻집|베이커리|빵/.test(n)) return 'cafe';
+  if (/호프|포차|주점|맥주|비어|술집|대포/.test(n)) return 'pub';
+  if (/중국/.test(c)) return 'chinese';
+  if (/일식/.test(c)) return 'japanese';
+  if (/횟집|복어/.test(c)) return 'fish';
+  if (/냉면/.test(c)) return 'noodle';
+  if (/탕류/.test(c)) return 'soup';
+  if (/식육|숯불/.test(c)) return 'meat';
+  if (/통닭|치킨/.test(c)) return 'chicken';
+  if (/분식|김밥/.test(c)) return 'bunsik';
+  if (/경양식|패밀리|뷔페|외국|패스트/.test(c)) return 'western';
+  if (/까페|카페|찻집|다방|커피/.test(c)) return 'cafe';
+  if (/호프|주점|정종|소주|감성|라이브/.test(c)) return 'pub';
+  if (/한식/.test(c)) return 'rice';
+  return 'etc';
+}
+let RC = null, HC = [];
+
 /* ===== 필터 ===== */
 function herVisible(){
   const out = [];
   HER.forEach((h, k) => {
     if ((h.y ? YEAR - h.y : 30) < st.age) return;
     if (st.gu && h.g !== st.gu) return;
+    if (st.mc && HC[k] !== st.mc) return;
     if (st.q && !`${h.n} ${h.g} ${h.m} ${h.addr}`.toLowerCase().includes(st.q)) return;
     out.push(k);
   });
   return out;
 }
-let hay = null;
+let hay = null, mcCount = {};
+function renderRail(){
+  const items = MC.filter(m => m[0] !== 'etc' && (mcCount[m[0]] || st.mc === m[0])).sort((a, b) => (mcCount[b[0]] || 0) - (mcCount[a[0]] || 0));
+  $('rail').innerHTML = items.map(([k, label]) => `<button class="mc" data-c="${k}" aria-pressed="${st.mc === k}"><span class="mi">${iconSVG(k, 30)}<em>${(mcCount[k] || 0) >= 1000 ? ((mcCount[k] / 1000).toFixed(1) + 'k') : (mcCount[k] || 0)}</em></span>${label}</button>`).join('');
+}
 function apply(){
   if (D) {
     if (!hay) hay = D.rows.map(r => `${r[1]} ${D.gu[r[2]]} ${D.cat[r[3]]} ${r[7]} ${r[8]}`.toLowerCase());
     const cut = cutoff(st.age), gi = st.gu ? D.gu.indexOf(st.gu) : -1, ci = st.cat ? D.cat.indexOf(st.cat) : -1;
-    filtered = [];
+    if (!RC) RC = D.rows.map(r => classify(r[1], D.cat[r[3]]));
+    filtered = []; mcCount = {};
     for (let i = 0; i < D.rows.length; i++) {
       const r = D.rows[i];
       if (r[4] > cut || (gi > -1 && r[2] !== gi) || (ci > -1 && r[3] !== ci) || herIds.has(r[0])) continue;
       if (st.q && !hay[i].includes(st.q)) continue;
+      mcCount[RC[i]] = (mcCount[RC[i]] || 0) + 1;
+      if (st.mc && RC[i] !== st.mc) continue;
       filtered.push(i);
     }
+    renderRail();
     buildIndex();
   }
   const total = filtered.length + herVisible().length;
@@ -469,7 +568,7 @@ function apply(){
 /* ===== 시트 ===== */
 const sheet = $('sheet');
 let snap = 'half';
-const snapH = s => { const H = innerHeight; return s === 'peek' ? 132 : s === 'half' ? Math.round(H * 0.44) : H - 8; };
+const snapH = s => { const H = innerHeight; return s === 'peek' ? 118 : s === 'half' ? Math.round(H * 0.44) : H - 8; };
 function setSnap(s, anim = true){
   snap = s; if (wide()) return;
   sheet.classList.toggle('anim', anim);
@@ -647,6 +746,7 @@ function select(ref, fly){
 }
 $('sbody').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) select(JSON.parse(r.dataset.ref), true); });
 $('sbody').addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e.target.closest('.row'); if (r) select(JSON.parse(r.dataset.ref), true); } });
+$('rail').addEventListener('click', e => { const b = e.target.closest('.mc'); if (!b) return; st.mc = st.mc === b.dataset.c ? '' : b.dataset.c; sel = null; apply(); });
 document.querySelector('.tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; tab = t.dataset.t; sel = null; shown = 40; if (D) buildIndex(); frame(); renderSheet(); $('sbody').scrollTop = 0; if (!wide() && snap === 'peek') setSnap('half'); });
 
 /* ===== 상단 ===== */
@@ -669,7 +769,7 @@ $('gu').onchange = e => {
 };
 $('cat').onchange = e => { st.cat = e.target.value; sel = null; apply(); };
 $('sort').onchange = e => { st.sort = e.target.value; renderSheet(); };
-$('fReset').onclick = () => { st.gu = ''; st.cat = ''; st.sort = 'old'; idxCache.clear(); $('gu').value = ''; $('cat').value = ''; $('sort').value = 'old'; apply(); M.kind && M.fit(SEOUL); openModal(null); };
+$('fReset').onclick = () => { st.gu = ''; st.cat = ''; st.mc = ''; st.sort = 'old'; idxCache.clear(); $('gu').value = ''; $('cat').value = ''; $('sort').value = 'old'; apply(); M.kind && M.fit(SEOUL); openModal(null); };
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('scrim').classList.contains('open')) openModal(null); else if (sel) { sel = null; frame(); renderSheet(); } });
 
 function renderAbout(){
@@ -733,8 +833,8 @@ let idleT;
 function idle(){ frame(); clearTimeout(idleT); idleT = setTimeout(() => { if (tab === 'near' && !sel && !st.q) { shown = 40; renderSheet(); } }, 120); }
 function afterMap(){ apply(); }
 (async () => {
-  setSnap('half', false);
-  try { const r = await fetch('heritage.json'); if (r.ok) { HER = await r.json(); herIds = new Set(HER.map(x => x.id).filter(Boolean)); } } catch (e) {}
+  setSnap('peek', false);
+  try { const r = await fetch('heritage.json'); if (r.ok) { HER = await r.json(); herIds = new Set(HER.map(x => x.id).filter(Boolean)); HC = HER.map(h => classify(`${h.n} ${h.m}`, '한식')); } } catch (e) {}
   let d = null;
   try { const r = await fetch('data.json'); if (r.ok) d = await r.json(); } catch (e) {}
   if (!d) try { d = await IDB.get('data'); } catch (e) {}
