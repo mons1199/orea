@@ -471,9 +471,9 @@ function buildIndex(){
   const key = `${st.age}|${st.gu}|${st.cat}|${st.q}|${tab}|${st.mc}`;
   if (idxCache.has(key)) { index = idxCache.get(key); return; }
   const feats = [];
-  if (tab !== 'heritage') for (const i of filtered) { const r = D.rows[i]; if (r[5]) feats.push({ type:'Feature', properties:{ i }, geometry:{ type:'Point', coordinates:[r[6]/1e5, r[5]/1e5] } }); }
-  for (const k of herVisible()) { const h = HER[k]; if (h.lat) feats.push({ type:'Feature', properties:{ h:k }, geometry:{ type:'Point', coordinates:[h.lng/1e5, h.lat/1e5] } }); }
-  index = new Supercluster({ radius:80, maxZoom:16, minPoints:2 }).load(feats);
+  if (tab !== 'heritage') for (const i of filtered) { const r = D.rows[i]; if (r[5]) feats.push({ type:'Feature', properties:{ i, a:yrsOf(r[4]) }, geometry:{ type:'Point', coordinates:[r[6]/1e5, r[5]/1e5] } }); }
+  for (const k of herVisible()) { const h = HER[k]; if (h.lat) feats.push({ type:'Feature', properties:{ h:k, a:h.y ? YEAR - h.y : 30 }, geometry:{ type:'Point', coordinates:[h.lng/1e5, h.lat/1e5] } }); }
+  index = new Supercluster({ radius:80, maxZoom:16, minPoints:2, map:p => ({ s:p.a || 0 }), reduce:(acc, p) => { acc.s += p.s; } }).load(feats);
   if (idxCache.size > 30) idxCache.clear();
   idxCache.set(key, index);
 }
@@ -508,7 +508,7 @@ function drawDots(){
       c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fillStyle = '#16181B'; c.fill();
       c.fillStyle = '#fff'; c.font = `700 ${n >= 1000 ? 12 : 13}px ${SERIF}`; c.fillText(txt, p.x, p.y + 1);
     } else if (SKIN === 'c') {
-      r = Math.min(24, 13 + Math.log2(n) * 1.4); const ring = n >= 200 ? '#D9483B' : n >= 40 ? '#E08A2E' : n >= 10 ? '#3D7BD9' : '#4C9A6A';
+      r = Math.min(24, 13 + Math.log2(n) * 1.4); const ring = BAND((p.f.properties.s || 0) / n); // 묶인 식당들의 평균 업력 색
       c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 8; c.shadowOffsetY = 2; c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fillStyle = '#fff'; c.fill(); c.restore();
       c.beginPath(); c.arc(p.x, p.y, r - 2, 0, 6.2832); c.lineWidth = 3; c.strokeStyle = ring; c.stroke();
       c.fillStyle = '#16181B'; c.font = `700 ${n >= 1000 ? 11.5 : 13}px ${SANS}`; c.fillText(txt, p.x, p.y + .5);
