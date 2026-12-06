@@ -412,10 +412,16 @@ try { saved = new Set(JSON.parse(localStorage.getItem('orae.saved') || '[]')); }
 try { const a = +localStorage.getItem('orae.age'); if (AGES.includes(a)) st.age = a; } catch (e) {}
 const persist = () => { try { localStorage.setItem('orae.saved', JSON.stringify([...saved])); } catch (e) {} };
 
+// 공식 노포 업력: 개업연도 → 없으면 인허가일(오래가게 기준 30년 이상일 때만) → 그래도 없으면 30년+
+function herAge(h){
+  if (h.y) return { age:YEAR - h.y, by:'y', year:h.y };
+  if (h.lic) { const a = yrsOf(h.lic); if (a >= 30) return { age:a, by:'lic', year:Math.floor(h.lic / 10000) }; }
+  return { age:30, by:null, year:0 };
+}
 function ent(ref){
   if (ref.h != null) {
-    const h = HER[ref.h], yrs = h.y ? YEAR - h.y : 0;
-    return { ref, name:h.n, gu:h.g, menu:h.m || '음식점', yrs, since: h.y ? `${h.y}년 개업` : '개업연도 미공개', yearLabel: h.y || '30+', off:true, closed:!!h.cl, cl:h.cl, badges:h.t, story:h.s, src:h.src, yn:h.yn, lic:h.lic, dn:h.dn, lat:h.lat, lng:h.lng, addr:h.addr, key:'H:' + h.n };
+    const h = HER[ref.h], ha = herAge(h), yrs = ha.by ? ha.age : 0;
+    return { ref, name:h.n, gu:h.g, menu:h.m || '음식점', yrs, byLic:ha.by === 'lic', since: h.y ? `${h.y}년 개업` : '개업연도 미공개', yearLabel: ha.year || '30+', off:true, closed:!!h.cl, cl:h.cl, badges:h.t, story:h.s, src:h.src, yn:h.yn, lic:h.lic, dn:h.dn, lat:h.lat, lng:h.lng, addr:h.addr, key:'H:' + h.n };
   }
   const r = D.rows[ref.i], yrs = yrsOf(r[4]), dg = String(r[9] || '').replace(/\D/g, '');
   const tel = dg.length < 8 ? '' : dg.startsWith('02') ? `02-${dg.slice(2,-4)}-${dg.slice(-4)}` : `${dg.slice(0,3)}-${dg.slice(3,-4)}-${dg.slice(-4)}`;
@@ -423,7 +429,7 @@ function ent(ref){
 }
 const sameRef = (a, b) => a && b && a.h === b.h && a.i === b.i;
 function thumb(E){
-  if (E.off) return `<span class="thumb off"><b>${esc(E.yearLabel)}</b><small>${E.yrs ? 'SINCE' : 'YEARS'}</small></span>`;
+  if (E.off) return `<span class="thumb off"><b>${esc(E.yearLabel)}</b><small>${E.yrs ? (E.byLic ? '인허가' : 'SINCE') : 'YEARS'}</small></span>`;
   const t = tierOf(E.yrs);
   return `<span class="thumb" style="--c:${TC[t]};--tc:${TTXT(t)}"><b>${esc(E.yearLabel)}</b><small>${t >= 30 ? 'SINCE' : '인허가'}</small></span>`;
 }
@@ -504,7 +510,7 @@ function buildIndex(){
   if (idxCache.has(key)) { index = idxCache.get(key); return; }
   const feats = [];
   if (tab !== 'heritage') for (const i of filtered) { const r = D.rows[i]; if (r[5]) feats.push({ type:'Feature', properties:{ i, a:yrsOf(r[4]) }, geometry:{ type:'Point', coordinates:[r[6]/1e5, r[5]/1e5] } }); }
-  for (const k of herVisible()) { const h = HER[k]; if (h.lat) feats.push({ type:'Feature', properties:{ h:k, a:h.y ? YEAR - h.y : 30 }, geometry:{ type:'Point', coordinates:[h.lng/1e5, h.lat/1e5] } }); }
+  for (const k of herVisible()) { const h = HER[k]; if (h.lat) feats.push({ type:'Feature', properties:{ h:k, a:herAge(h).age }, geometry:{ type:'Point', coordinates:[h.lng/1e5, h.lat/1e5] } }); }
   index = new Supercluster({ radius:80, maxZoom:16, minPoints:2, map:p => ({ s:p.a || 0 }), reduce:(acc, p) => { acc.s += p.s; } }).load(feats);
   if (idxCache.size > 30) idxCache.clear();
   idxCache.set(key, index);
@@ -632,7 +638,7 @@ function drawDots(){
   };
   const drawOne = (x, y, k, isH, on, yrsTxt, name, cl) => { const sz = drawIcon(x, y, k, isH, on, cl); drawLabel(x, y, sz, isH, on, yrsTxt, name, true, cl); };
   const items = singles.map(p => { const pr = p.f.properties, isH = pr.h != null;
-    return { p, isH, on:isSel(p), k:isH ? HC[pr.h] : RC[pr.i], age:isH ? (HER[pr.h].y ? YEAR - HER[pr.h].y : 30) : yrsOf(D.rows[pr.i][4]), unk:isH && !HER[pr.h].y, cl:isH && !!HER[pr.h].cl, name:isH ? HER[pr.h].n : D.rows[pr.i][1], ref:isH ? { h:pr.h } : { i:pr.i } }; });
+    return { p, isH, on:isSel(p), k:isH ? HC[pr.h] : RC[pr.i], age:isH ? herAge(HER[pr.h]).age : yrsOf(D.rows[pr.i][4]), unk:isH && !herAge(HER[pr.h]).by, cl:isH && !!HER[pr.h].cl, name:isH ? HER[pr.h].n : D.rows[pr.i][1], ref:isH ? { h:pr.h } : { i:pr.i } }; });
   // 아이콘: 젊은 집 먼저 그리고 오래된 집·공식 노포·선택한 곳이 위로
   items.sort((a, b) => (a.on - b.on) || (a.isH - b.isH) || (a.age - b.age));
   for (const it of items) { it.s = drawIcon(it.p.x, it.p.y, it.k, it.isH, it.on, it.cl); screenPts.push({ x:it.p.x, y:it.p.y - 6, r:S / 2 + 10, ref:it.ref }); }
@@ -732,7 +738,7 @@ let RC = null, HC = [];
 function herVisible(){
   const out = [];
   HER.forEach((h, k) => {
-    if ((h.y ? YEAR - h.y : 30) < st.age) return;
+    if (herAge(h).age < st.age) return;
     if (st.gu && h.g !== st.gu) return;
     if (st.mc && HC[k] !== st.mc) return;
     if (st.q && !`${h.n} ${h.g} ${h.m} ${h.addr}`.toLowerCase().includes(st.q)) return;
@@ -831,7 +837,7 @@ function sortRefs(refs){
   return refs;
 }
 const mkOf = E => E.off ? HC[E.ref.h] : RC[E.ref.i];
-const rowHTML = E => `<li class="row" data-ref='${JSON.stringify(E.ref)}' tabindex="0" style="--bc:${E.closed ? '#8A8F96' : BAND(E.yrs || 30)}">${SKIN ? `<span class="rk${E.closed ? ' cl' : ''}">${iconSVG(mkOf(E), 28)}${E.closed ? `<span class="capx">${CAP_SVG}</span>` : ''}</span>` : ''}<div class="tx"><h3>${esc(E.name)}</h3><p>${esc(E.menu)} · ${esc(E.gu)}${E.off ? ` · <span class="bd">${esc(E.badges[0])}</span>` : ''}${E.closed ? ' · <span class="grd">졸업</span>' : ''}${E.lat ? '' : ' · 위치 확인 필요'}</p></div><div class="r"><b>${E.yrs ? E.yrs + '년' : '30년+'}</b><small>${E.closed ? '졸업한 노포' : E.off ? (E.yrs ? 'since ' + E.yearLabel : '오래가게') : E.yearLabel + ' 인허가'}</small></div></li>`;
+const rowHTML = E => `<li class="row" data-ref='${JSON.stringify(E.ref)}' tabindex="0" style="--bc:${E.closed ? '#8A8F96' : BAND(E.yrs || 30)}">${SKIN ? `<span class="rk${E.closed ? ' cl' : ''}">${iconSVG(mkOf(E), 28)}${E.closed ? `<span class="capx">${CAP_SVG}</span>` : ''}</span>` : ''}<div class="tx"><h3>${esc(E.name)}</h3><p>${esc(E.menu)} · ${esc(E.gu)}${E.off ? ` · <span class="bd">${esc(E.badges[0])}</span>` : ''}${E.closed ? ' · <span class="grd">졸업</span>' : ''}${E.lat ? '' : ' · 위치 확인 필요'}</p></div><div class="r"><b>${E.yrs ? E.yrs + '년' : '30년+'}</b><small>${E.closed ? '졸업한 노포' : E.off ? (E.yrs ? (E.byLic ? E.yearLabel + ' 인허가' : 'since ' + E.yearLabel) : '오래가게') : E.yearLabel + ' 인허가'}</small></div></li>`;
 function renderSheet(){
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', t.dataset.t === tab && !sel);
   $('savedN').textContent = saved.size ? saved.size : '';
@@ -845,10 +851,10 @@ function renderSheet(){
     body.innerHTML = refs.length ? `<ul class="list">${refs.slice(0, shown).map(r => rowHTML(ent(r))).join('')}</ul>${refs.length > shown ? `<button class="more" id="more">${(refs.length - shown).toLocaleString()}곳 더 보기</button>` : ''}`
       : `<div class="empty"><h3>이 근처엔 조건에 맞는 곳이 없어요</h3>지도를 넓게 보거나 업력을 낮춰 보세요.</div>`;
   } else if (tab === 'heritage') {
-    const ks = herVisible().sort((a, b) => (HER[a].y || 2100) - (HER[b].y || 2100));
+    const ks = herVisible().sort((a, b) => (herAge(HER[a]).year || 2100) - (herAge(HER[b]).year || 2100));
     cnt.innerHTML = `<h2>공식 노포 ${ks.length}곳</h2><small>서울미래유산 · 서울시 오래가게</small>`;
     let last = '', html = '';
-    for (const k of ks) { const h = HER[k], d = h.y ? `${Math.floor(h.y / 10) * 10}년대` : '서울시 오래가게'; if (d !== last) { html += `<li class="dec">${d}</li>`; last = d; } html += rowHTML(ent({ h:k })); }
+    for (const k of ks) { const h = HER[k], hy = herAge(h).year, d = hy ? `${Math.floor(hy / 10) * 10}년대` : '서울시 오래가게'; if (d !== last) { html += `<li class="dec">${d}</li>`; last = d; } html += rowHTML(ent({ h:k })); }
     body.innerHTML = `<ul class="list">${html}</ul>`;
   } else {
     const refs = [];
@@ -935,7 +941,7 @@ function renderDetail(){
   body.innerHTML = `<div class="dt">
     <button class="dx" id="dBack" aria-label="닫기">${ic('x', 18)}</button>
     <div class="dhead">${SKIN === 'b' ? `<span class="dst">${E.yrs || '30+'}<small>년</small></span>` : ''}<div${SKIN === 'b' ? ' hidden' : ''}><div class="ph${GOOGLE_KEY && E.lat ? ' load' : ''}${E.closed ? ' cl' : ''}" id="ph">${thumb(E)}</div>${E.closed ? `<span class="capx">${CAP_SVG}</span>` : ''}<div class="phc" id="phc"></div></div><div class="tx">
-    <span class="kick">${E.off ? (E.yrs ? `SINCE ${E.yearLabel}` : '서울시 오래가게') : `인허가 ${E.yearLabel}`}${E.closed ? ' · 졸업' : ''} · ${esc(E.gu)}</span>
+    <span class="kick">${E.off ? (E.yrs ? (E.byLic ? `인허가 ${E.yearLabel}` : `SINCE ${E.yearLabel}`) : '서울시 오래가게') : `인허가 ${E.yearLabel}`}${E.closed ? ' · 졸업' : ''} · ${esc(E.gu)}</span>
     <h1>${esc(E.name)}</h1>
     <p class="sub">${esc(E.menu)}${E.off ? ` · ${esc(E.badges[0])}` : ''} · ${E.closed ? (E.yrs ? `${E.yrs}년의 영업을 마침` : '영업을 마침') : E.yrs ? E.yrs + '년째' : '30년 이상'}</p></div></div>
     ${E.closed ? `<div class="grad">${CAP_SVG}<div><b>졸업한 노포예요 · 지금은 영업하지 않아요</b><p>${esc(E.cl.note || '문을 닫았습니다')}. 현재는 운영하지 않아요. 문은 닫았지만 이 집이 지나온 시간을 기억하려고 지도에 남겨 둡니다.</p><span class="gl">${[].concat(E.cl.src || []).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)} ›</a>`).join('')}</span></div></div>` : ''}
