@@ -151,7 +151,8 @@ svg{flex:none}
 .btn.nvr{background:#03C75A;color:#fff;border-color:transparent}
 .sig{display:flex;align-items:center;gap:10px;margin:14px 0 2px;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.05)}
 .sigl{flex:none;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.02em}
-.sigc{display:flex;flex-wrap:wrap;gap:6px}
+.sigc{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.sigs{flex:none;font-size:11.5px;color:var(--mute);text-decoration:none}
 .sigc b{font:600 14px/1 "IBM Plex Sans KR",sans-serif;color:#16181B;background:#F3F1EC;padding:7px 11px;border-radius:999px}
 .grad{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;padding:14px;border-radius:16px;background:#F1F0EC}
 .grad svg{flex:none;margin-top:2px}.grad b{font-size:14.5px}.grad p{margin:4px 0 6px;font-size:13.5px;line-height:1.55;color:#4A4F56}
@@ -373,6 +374,7 @@ svg{flex:none}
 <script>
 {
 const NAVER_KEY = 'xhyrryghzu'; // 네이버 클라우드 Maps 앱의 Client ID
+const KAKAO_KEY = '4cc4eccae447b2c6c4f519d5ad477319'; // 카카오 JavaScript 키 (JavaScript SDK 도메인: https://mons1199.github.io)
 const GOOGLE_KEY = ''; // Google Maps Platform API 키 (Maps JavaScript API + Places API (New), 사이트 주소로 제한)
 
 const $ = id => document.getElementById(id);
@@ -889,6 +891,37 @@ function loadGoogle(){
   }).then(() => google.maps.importLibrary('places'));
   return gReady;
 }
+const hasMenu = E => !!E.menu && !/^(음식점|식당|한식|중식|일식|양식|분식|경양식)$/.test(E.menu.trim());
+/* ===== 카카오맵: 식당을 누르면 세부 메뉴 분류를 받아 온다 ===== */
+let kakaoP = null;
+function loadKakao(){
+  if (!KAKAO_KEY) return Promise.resolve(null);
+  if (kakaoP) return kakaoP;
+  kakaoP = new Promise(res => {
+    const sc = document.createElement('script');
+    sc.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&libraries=services&autoload=false`;
+    sc.onload = () => { try { kakao.maps.load(() => res(new kakao.maps.services.Places())); } catch (e) { res(null); } };
+    sc.onerror = () => res(null);
+    document.head.appendChild(sc);
+  });
+  return kakaoP;
+}
+const normN = t => String(t || '').replace(/\s|\(.*?\)|본점|직영점|\d+호점/g, '').toLowerCase();
+const kCache = (() => { try { return JSON.parse(localStorage.getItem('orae.kakao') || '{}'); } catch (e) { return {}; } })();
+async function kakaoFor(E){
+  if (E.key in kCache) return kCache[E.key];
+  const ps = await loadKakao(); if (!ps || !E.lat) return null;
+  const loc = new kakao.maps.LatLng(E.lat / 1e5, E.lng / 1e5);
+  const ask = q => new Promise(r => ps.keywordSearch(q, (d, st) => r(st === kakao.maps.services.Status.OK ? d : []), { location:loc, radius:500, sort:kakao.maps.services.SortBy.DISTANCE }));
+  const nn = normN(E.name);
+  const pick = d => d.find(x => +x.distance <= 400 && (normN(x.place_name).includes(nn) || nn.includes(normN(x.place_name))) && /^음식점|^카페/.test(x.category_name));
+  let hit = pick(await ask(E.name));
+  if (!hit && nn.length > 4) hit = pick(await ask(E.name.slice(0, 4)));
+  const parts = hit ? hit.category_name.split('>').map(t => t.trim()).filter(t => t && t !== '음식점') : [];
+  const out = hit ? { cat:parts.slice(1).join(' · ') || '', big:parts[0] || '', url:hit.place_url } : null;
+  kCache[E.key] = out; try { localStorage.setItem('orae.kakao', JSON.stringify(kCache)); } catch (e) {}
+  return out;
+}
 function photoFor(E){
   if (!GOOGLE_KEY || !E.lat) return Promise.resolve(null);
   if (photoCache.has(E.key)) return photoCache.get(E.key);
@@ -948,7 +981,7 @@ function renderDetail(){
     <span class="kick">${E.off ? (E.yrs ? (E.byLic ? `인허가 ${E.yearLabel}` : `SINCE ${E.yearLabel}`) : '서울시 오래가게') : `인허가 ${E.yearLabel}`}${E.closed ? ' · 졸업' : ''} · ${esc(E.gu)}</span>
     <h1>${esc(E.name)}</h1>
     <p class="sub">${E.off ? '' : esc(E.menu) + ' · '}${E.off ? `${esc(E.badges[0])} · ` : ''}${E.closed ? (E.yrs ? `${E.yrs}년의 영업을 마침` : '영업을 마침') : E.yrs ? E.yrs + '년째' : '30년 이상'}</p></div></div>
-    ${E.off && E.menu && !/^(음식점|식당|한식|중식|일식|양식|분식|경양식)$/.test(E.menu.trim()) ? `<div class="sig"><span class="sigl">대표 메뉴</span><span class="sigc">${E.menu.split(/\s*[,·/]\s*/).filter(Boolean).map(x => `<b>${esc(x)}</b>`).join('')}</span></div>` : ''}
+    ${E.off && hasMenu(E) ? `<div class="sig"><span class="sigl">대표 메뉴</span><span class="sigc">${E.menu.split(/\s*[,·/]\s*/).filter(Boolean).map(x => `<b>${esc(x)}</b>`).join('')}</span></div>` : `<div class="sig" id="sigK" hidden></div>`}
     ${E.closed ? `<div class="grad">${CAP_SVG}<div><b>졸업한 노포예요 · 지금은 영업하지 않아요</b><p>${esc(E.cl.note || '문을 닫았습니다')}. 현재는 운영하지 않아요. 문은 닫았지만 이 집이 지나온 시간을 기억하려고 지도에 남겨 둡니다.</p><span class="gl">${[].concat(E.cl.src || []).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)} ›</a>`).join('')}</span></div></div>` : ''}
     ${E.story ? `<p class="lead">${esc(E.story.split('. ')[0].replace(/\.?$/, '.'))}</p>` : ''}
     <div class="dacts">
@@ -986,6 +1019,12 @@ function renderDetail(){
     const img = new Image(); img.alt = `${E.name} 사진`; img.referrerPolicy = 'no-referrer-when-downgrade';
     img.onload = () => { ph.replaceChildren(img); if (p.by) $('phc').innerHTML = `사진 <a href="${esc(p.uri)}" target="_blank" rel="noopener noreferrer">${esc(p.by)}</a>`; };
     img.src = p.url;
+  });
+  if ($('sigK')) kakaoFor(E).then(k => {
+    if (!sameRef(sel, myRef) || !k || !k.cat) return;
+    const el = $('sigK'); if (!el) return;
+    el.innerHTML = `<span class="sigl">대표 메뉴</span><span class="sigc">${k.cat.split(' · ').map(x => `<b>${esc(x)}</b>`).join('')}</span><a class="sigs" href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">카카오맵</a>`;
+    el.hidden = false;
   });
   $('ph').onclick = () => window.open(nvURL(E), '_blank', 'noopener');
   if ($('dRoute')) $('dRoute').onclick = () => openRoute(E);
